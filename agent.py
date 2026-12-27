@@ -6,7 +6,6 @@ from google import genai
 from google.genai import types
 from playwright.sync_api import sync_playwright
 
-
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"].strip())
 
 class NewTool(BaseModel):
@@ -19,9 +18,9 @@ def fetch_trends() -> str:
     topics = []
     headers = {"User-Agent": "Mozilla/5.0 (ZeroSubAutonomousAgent/1.0)"}
     urls = [
-        "https://algolia.com",
-        "https://reddit.com",
-        "https://reddit.com"
+        "https://algolia.com" + "/api/v1/search?tags=front_page&hitsPerPage=20",
+        "https://reddit.com" + "/r/opensource/hot.json?limit=15",
+        "https://reddit.com" + "/r/selfhosted/hot.json?limit=15"
     ]
     for url in urls:
         try:
@@ -56,6 +55,8 @@ def main():
     existing = [f"{t['slug']}: {t['title']}" for t in manifest]
     trends = fetch_trends()
 
+    tailwind_tag = '<script src="https://tailwindcss.com"></script>'
+
     prompt = f"""
     You are a principal frontend engineer. Build 1 brand-new, unique, high-utility client-side micro-tool that replaces paid SaaS utilities. Everything must run 100% locally in the browser using vanilla JS + Tailwind CSS CDN (zero backend, zero external API keys required).
     
@@ -68,7 +69,7 @@ def main():
     Strict requirements:
     1. All UI text, labels, placeholders, and descriptions must be in clean English.
     2. Top navigation link: <a href="../index.html" class="text-sm text-emerald-400 hover:underline">← Back to Toolbox</a>
-    3. Dark minimalist theme (bg-zinc-950 text-zinc-100), include <script src="https://tailwindcss.com"></script>.
+    3. Dark minimalist theme (bg-zinc-950 text-zinc-100), include {tailwind_tag}.
     4. Complete, production-ready single HTML file with zero placeholders or TODOs.
     5. Kebab-case slug (e.g., `exif-metadata-scrubber`, `cron-expression-builder`).
     """
@@ -76,7 +77,7 @@ def main():
     error_feedback = ""
     for attempt in range(3):
         response = client.models.generate_content(
-            model="gemini-2.5-pro",
+            model="gemini-3.8-flash",
             contents=prompt + error_feedback,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -109,4 +110,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
