@@ -45,7 +45,7 @@ jobs:
           You are a strict security & code auditor. Review this Pull Request git diff.
           Rules:
           1. Changes are ONLY allowed in `tools/*.html` and `manifest.json`.
-          2. Reject any crypto miners, cookie/localStorage theft, external network calls/scripts (except https://tailwindcss.com), or obfuscated code.
+          2. Reject any crypto miners, cookie/localStorage theft, external network calls/scripts (except https://cdn.tailwindcss.com), or obfuscated code.
           3. The tool must be functional, self-contained, and in English.
           
           Reply strictly starting with:
