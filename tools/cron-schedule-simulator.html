@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cron Schedule Architect & Timezone Visualizer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              925: '#111116',
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    input[type="range"]::-webkit-slider-thumb {
+      background-color: #10b981;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-400">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800/80 bg-zinc-950/60 backdrop-blur px-6 py-4 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-4">
+        <a href="../index.html" class="text-sm text-emerald-400 hover:underline">← Back to Toolbox</a>
+        <span class="text-zinc-600">|</span>
+        <h1 class="text-sm font-semibold tracking-wide text-zinc-200 uppercase">Cron Schedule Architect</h1>
+      </div>
+      <div class="flex items-center gap-3 text-xs text-zinc-400">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-emerald-400">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Local Sandbox
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-8">
+    <!-- Expression Master Input & Description -->
+    <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-6 backdrop-blur shadow-2xl relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl -z-10 pointer-events-none"></div>
+      
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-6">
+        <div class="space-y-1">
+          <h2 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+            Cron Expression Engine
+            <span id="validBadge" class="text-xs font-mono px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">Valid Syntax</span>
+          </h2>
+          <p class="text-sm text-zinc-400">Standard 5-part POSIX crontab syntax parser, timeline projector, and deployment manifest generator.</p>
+        </div>
+
+        <!-- Quick Preset Dropdown -->
+        <div class="flex items-center gap-2">
+          <label for="presetSelect" class="text-xs text-zinc-400 whitespace-nowrap">Presets:</label>
+          <select id="presetSelect" class="bg-zinc-950 border border-zinc-700/80 text-zinc-200 text-xs rounded-lg px-3 py-2 outline-none focus:border-emerald-500 transition-colors">
+            <option value="*/15 * * * *">Every 15 minutes</option>
+            <option value="0 * * * *">Hourly (top of the hour)</option>
+            <option value="0 0 * * *">Daily at midnight (00:00)</option>
+            <option value="30 8 * * 1-5" selected>Weekdays at 8:30 AM</option>
+            <option value="0 12 1 * *">First day of every month at noon</option>
+            <option value="0 0 * * 0">Weekly on Sunday midnight</option>
+            <option value="0 2 1 1 *">Annual backup (Jan 1st at 02:00)</option>
+            <option value="0 0 1,15 * *">1st and 15th of each month</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Main Input Display -->
+      <div class="space-y-3">
+        <div class="relative flex items-center">
+          <input 
+            type="text" 
+            id="cronInput" 
+            value="30 8 * * 1-5" 
+            spellcheck="false"
+            placeholder="* * * * *"
+            class="w-full bg-zinc-950 border-2 border-zinc-700/80 focus:border-emerald-500 text-emerald-400 font-mono text-2xl sm:text-3xl px-4 py-3.5 rounded-lg outline-none tracking-widest text-center transition shadow-inner"
+          />
+          <button id="copyCronBtn" title="Copy expression" class="absolute right-3 px-3 py-1.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-mono transition flex items-center gap-1.5 border border-zinc-700">
+            <span>Copy</span>
+          </button>
+        </div>
+
+        <!-- Field breakdown hints -->
+        <div class="grid grid-cols-5 text-center text-[11px] font-mono text-zinc-500 uppercase tracking-wider pt-1 border-t border-zinc-800/50">
+          <div id="hintMinute" class="transition-colors font-medium text-emerald-400/90">Minute (0-59)</div>
+          <div id="hintHour" class="transition-colors font-medium text-emerald-400/90">Hour (0-23)</div>
+          <div id="hintDom" class="transition-colors font-medium text-emerald-400/90">Day (1-31)</div>
+          <div id="hintMonth" class="transition-colors font-medium text-emerald-400/90">Month (1-12)</div>
+          <div id="hintDow" class="transition-colors font-medium text-emerald-400/90">Weekday (0-6)</div>
+        </div>
+      </div>
+
+      <!-- Natural Language Banner -->
+      <div class="mt-6 p-4 rounded-lg bg-zinc-950/80 border border-zinc-800 flex items-start gap-3">
+        <div class="p-1.5 rounded bg-emerald-500/10 text-emerald-400 mt-0.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="flex-1">
+          <p class="text-xs text-zinc-500 uppercase font-mono tracking-wider">Human Readable Translation</p>
+          <p id="humanReadableText" class="text-base text-zinc-100 font-medium mt-0.5 leading-snug">“At minute 30, at 08:00 AM, Monday through Friday”</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visual Editor Tabs & Timeline Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <!-- Left 2 Cols: Interactive Builder -->
+      <div class="lg:col-span-2 space-y-6">
+        <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-5 backdrop-blur">
+          <div class="flex items-center justify-between pb-4 border-b border-zinc-800">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+              Interactive Segment Builder
+            </h3>
+            <span class="text-xs text-zinc-500 font-mono">Bidirectional synchronization</span>
+          </div>
+
+          <!-- Segment Controls -->
+          <div class="space-y-5 pt-4">
+            <!-- Minutes -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-medium text-zinc-300">Minutes</span>
+                <span id="builderValMin" class="font-mono text-emerald-400">30</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-field="0" data-val="*" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every minute (*)</button>
+                <button data-field="0" data-val="*/5" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">*/5</button>
+                <button data-field="0" data-val="*/15" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">*/15</button>
+                <button data-field="0" data-val="0" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">:00</button>
+                <button data-field="0" data-val="30" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">:30</button>
+                <button data-field="0" data-val="0,30" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">:00,:30</button>
+              </div>
+            </div>
+
+            <!-- Hours -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-medium text-zinc-300">Hours (24h format)</span>
+                <span id="builderValHour" class="font-mono text-emerald-400">8</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-field="1" data-val="*" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every hour (*)</button>
+                <button data-field="1" data-val="*/2" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every 2h (*/2)</button>
+                <button data-field="1" data-val="0" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Midnight (0)</button>
+                <button data-field="1" data-val="8" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">8 AM</button>
+                <button data-field="1" data-val="9-17" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Work hours (9-17)</button>
+                <button data-field="1" data-val="12" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Noon (12)</button>
+              </div>
+            </div>
+
+            <!-- Day of Month -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-medium text-zinc-300">Day of Month</span>
+                <span id="builderValDom" class="font-mono text-emerald-400">*</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-field="2" data-val="*" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every day (*)</button>
+                <button data-field="2" data-val="1" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">1st day</button>
+                <button data-field="2" data-val="1,15" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">1st & 15th</button>
+                <button data-field="2" data-val="15" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Mid-month (15)</button>
+                <button data-field="2" data-val="*/2" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every other day (*/2)</button>
+              </div>
+            </div>
+
+            <!-- Month -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-medium text-zinc-300">Month</span>
+                <span id="builderValMonth" class="font-mono text-emerald-400">*</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-field="3" data-val="*" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every month (*)</button>
+                <button data-field="3" data-val="*/3" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Quarterly (*/3)</button>
+                <button data-field="3" data-val="*/6" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Semiannual (*/6)</button>
+                <button data-field="3" data-val="1" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">January only</button>
+              </div>
+            </div>
+
+            <!-- Day of Week -->
+            <div class="space-y-2">
+              <div class="flex justify-between items-center text-xs">
+                <span class="font-medium text-zinc-300">Day of Week (0 = Sun, 6 = Sat)</span>
+                <span id="builderValDow" class="font-mono text-emerald-400">1-5</span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button data-field="4" data-val="*" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Every day (*)</button>
+                <button data-field="4" data-val="1-5" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Mon - Fri (1-5)</button>
+                <button data-field="4" data-val="0,6" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Weekends (0,6)</button>
+                <button data-field="4" data-val="1" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Mondays (1)</button>
+                <button data-field="4" data-val="5" class="seg-btn px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700/60 font-mono">Fridays (5)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 24-Hour Visual Heatmap Timeline for Today -->
+        <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-5 backdrop-blur">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+              24-Hour Hourly Dispatch Heatmap
+            </h3>
+            <span id="timelineDateLabel" class="text-xs text-zinc-500 font-mono">Today's Run Distribution</span>
+          </div>
+          <p class="text-xs text-zinc-400 mt-2 mb-4">Visual overview of fire frequency for each hour of the current date in selected timezone.</p>
+          
+          <div id="hourlyTimeline" class="grid grid-cols-12 sm:grid-cols-24 gap-1">
+            <!-- Rendered via JS -->
+          </div>
+          <div class="flex items-center justify-between mt-3 text-[10px] text-zinc-500 font-mono">
+            <span>00:00 (Midnight)</span>
+            <span>12:00 (Noon)</span>
+            <span>23:00 (11 PM)</span>
+          </div>
+        </div>
+
+        <!-- Platform Code Snippets Export -->
+        <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-5 backdrop-blur">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              DevOps & Code Generators
+            </h3>
+            <div class="flex gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800 text-xs">
+              <button data-tab="k8s" class="code-tab px-2.5 py-1 rounded bg-zinc-800 text-emerald-400 font-medium">K8s</button>
+              <button data-tab="gh" class="code-tab px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200">GitHub Actions</button>
+              <button data-tab="aws" class="code-tab px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200">AWS EventBridge</button>
+              <button data-tab="node" class="code-tab px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200">Node.js</button>
+            </div>
+          </div>
+          <div class="relative mt-4">
+            <pre id="codeBlock" class="bg-zinc-950 p-4 rounded-lg font-mono text-xs text-zinc-300 overflow-x-auto border border-zinc-800/90 leading-relaxed custom-scrollbar">// Select tab</pre>
+            <button id="copyCodeBtn" class="absolute top-2.5 right-2.5 px-2.5 py-1 text-xs font-mono rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition">
+              Copy Snippet
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Col: Next Executions Projector -->
+      <div class="space-y-6">
+        <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-5 backdrop-blur flex flex-col h-full">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Simulated Next Runs
+            </h3>
+            <span id="runsCountLabel" class="text-xs text-emerald-400 font-mono">Next 12 Occurrences</span>
+          </div>
+
+          <!-- Timezone Switcher -->
+          <div class="mb-4">
+            <label class="block text-xs font-mono text-zinc-400 mb-1.5 uppercase">Execution Timezone</label>
+            <select id="timezoneSelect" class="w-full bg-zinc-950 border border-zinc-700/80 text-zinc-200 text-xs rounded-lg px-3 py-2 outline-none focus:border-emerald-500 font-mono transition-colors">
+              <option value="local">User Local Timezone</option>
+              <option value="UTC">UTC / Greenwich (00:00)</option>
+              <option value="America/New_York">America / New York (ET)</option>
+              <option value="America/Chicago">America / Chicago (CT)</option>
+              <option value="America/Los_Angeles">America / Los Angeles (PT)</option>
+              <option value="Europe/London">Europe / London (GMT/BST)</option>
+              <option value="Europe/Berlin">Europe / Berlin (CET)</option>
+              <option value="Asia/Tokyo">Asia / Tokyo (JST)</option>
+              <option value="Asia/Singapore">Asia / Singapore (SGT)</option>
+              <option value="Australia/Sydney">Australia / Sydney (AEST)</option>
+            </select>
+          </div>
+
+          <!-- Next Executions List -->
+          <div id="nextRunsContainer" class="space-y-2 flex-1 max-h-[600px] overflow-y-auto pr-1 custom-scrollbar">
+            <!-- Rendered via JS -->
+          </div>
+
+          <!-- Quick sanity notice -->
+          <div class="mt-4 pt-3 border-t border-zinc-800 text-[11px] text-zinc-500 leading-tight flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5 flex-shrink-0 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+            <span>Evaluated purely in-browser using standard wall-clock arithmetic.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-800/80 px-6 py-4 text-center text-xs text-zinc-600 bg-zinc-950">
+    Client-side Cron Schedule Architect &copy; All evaluations execute in local sandbox memory.
+  </footer>
+
+  <script>
+    // Global State
+    let currentCron = "30 8 * * 1-5";
+    let activeTab = "k8s";
+    let activeTimezone = "local";
+
+    const DOM_MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    // Cron Parser & Evaluator Engine
+    function parsePart(partStr, minVal, maxVal) {
+      const matches = new Set();
+      const parts = partStr.split(',');
+      for (let p of parts) {
+        p = p.trim();
+        if (!p) continue;
+        if (p === '*') {
+          for (let i = minVal; i <= maxVal; i++) matches.add(i);
+        } else if (p.startsWith('*/')) {
+          const step = parseInt(p.substring(2), 10);
+          if (isNaN(step) || step <= 0) return null;
+          for (let i = minVal; i <= maxVal; i += step) matches.add(i);
+        } else if (p.includes('/')) {
+          const [rangePart, stepPart] = p.split('/');
+          const step = parseInt(stepPart, 10);
+          if (isNaN(step) || step <= 0) return null;
+          let start = minVal, end = maxVal;
+          if (rangePart !== '*') {
+            const [s, e] = rangePart.split('-').map(v => parseInt(v, 10));
+            if (isNaN(s) || isNaN(e)) return null;
+            start = s; end = e;
+          }
+          for (let i = start; i <= end; i += step) matches.add(i);
+        } else if (p.includes('-')) {
+          const [startStr, endStr] = p.split('-');
+          const start = parseInt(startStr, 10);
+          const end = parseInt(endStr, 10);
+          if (isNaN(start) || isNaN(end) || start > end || start < minVal || end > maxVal) return null;
+          for (let i = start; i <= end; i++) matches.add(i);
+        } else {
+          const num = parseInt(p, 10);
+          if (isNaN(num) || num < minVal || num > maxVal) return null;
+          matches.add(num);
+        }
+      }
+      return Array.from(matches).sort((a, b) => a - b);
+    }
+
+    function parseCron(expression) {
+      const parts = expression.trim().split(/\s+/);
+      if (parts.length !== 5) return null;
+
+      const minutes = parsePart(parts[0], 0, 59);
+      const hours = parsePart(parts[1], 0, 23);
+      const doms = parsePart(parts[2], 1, 31);
+      const months = parsePart(parts[3], 1, 12);
+      // Standard cron: 0=Sun, 7 is also Sun in some specs, normalize 7 to 0
+      const rawDows = parts[4].replace(/7/g, '0');
+      const dows = parsePart(rawDows, 0, 6);
+
+      if (!minutes || !hours || !doms || !months || !dows) return null;
+      if (!minutes.length || !hours.length || !doms.length || !months.length || !dows.length) return null;
+
+      return {
+        raw: parts,
+        minutes,
+        hours,
+        doms,
+        months,
+        dows,
+        domWildcard: parts[2] === '*',
+        dowWildcard: parts[4] === '*'
+      };
+    }
+
+    // Humanized descriptor generator
+    function humanizeCron(expr) {
+      const parsed = parseCron(expr);
+      if (!parsed) return "Invalid cron syntax. Please enter standard 5-part cron (Minute Hour Day-of-month Month Day-of-week).";
+
+      const [minStr, hrStr, domStr, monStr, dowStr] = parsed.raw;
+      let timeDesc = "";
+
+      // Time formatting
+      if (minStr === '*' && hrStr === '*') {
+        timeDesc = "Every minute";
+      } else if (minStr.startsWith('*/') && hrStr === '*') {
+        timeDesc = `Every ${minStr.substring(2)} minutes`;
+      } else if (minStr === '0' && hrStr === '*') {
+        timeDesc = "Every hour on the hour";
+      } else if (minStr === '0' && hrStr.startsWith('*/')) {
+        timeDesc = `Every ${hrStr.substring(2)} hours, on the hour`;
+      } else if (!minStr.includes('*') && !hrStr.includes('*')) {
+        const formattedHours = parsed.hours.map(h => {
+          const period = h >= 12 ? 'PM' : 'AM';
+          const h12 = h % 12 === 0 ? 12 : h % 12;
+          return `${String(h12).padStart(2, '0')}:${String(parsed.minutes[0]).padStart(2, '0')} ${period}`;
+        }).join(', ');
+        if (parsed.minutes.length === 1) {
+          timeDesc = `At ${formattedHours}`;
+        } else {
+          timeDesc = `At minutes [${minStr}] past hours [${hrStr}]`;
+        }
+      } else {
+        timeDesc = `At minute ${minStr} past hour ${hrStr}`;
+      }
+
+      // Day of Month
+      let domDesc = "";
+      if (domStr === '*') {
+        domDesc = "";
+      } else if (domStr.startsWith('*/')) {
+        domDesc = `every ${domStr.substring(2)} days`;
+      } else {
+        domDesc = `on day ${domStr} of the month`;
+      }
+
+      // Month
+      let monDesc = "";
+      if (monStr === '*') {
+        monDesc = "";
+      } else if (monStr.startsWith('*/')) {
+        monDesc = `every ${monStr.substring(2)} months`;
+      } else {
+        const monNames = parsed.months.map(m => DOM_MONTH_NAMES[m - 1]).join(', ');
+        monDesc = `in ${monNames}`;
+      }
+
+      // Day of Week
+      let dowDesc = "";
+      if (dowStr === '*') {
+        dowDesc = "";
+      } else if (dowStr === '1-5') {
+        dowDesc = "Monday through Friday";
+      } else if (dowStr === '0,6' || dowStr === '6,0') {
+        dowDesc = "on weekends";
+      } else {
+        const dNames = parsed.dows.map(d => DAY_NAMES[d]).join(', ');
+        dowDesc = `on ${dNames}`;
+      }
+
+      // Composite string builder
+      const parts = [timeDesc];
+      if (domDesc && dowDesc) {
+        parts.push(domDesc, "and", dowDesc);
+      } else if (domDesc) {
+        parts.push(domDesc);
+      } else if (dowDesc) {
+        parts.push(dowDesc);
+      }
+      if (monDesc) parts.push(monDesc);
+
+      return parts.join(' ').replace(/\s+/g, ' ').trim();
+    }
+
+    // Calculate Next Executions
+    function getNextOccurrences(parsed, maxRuns = 12, timezone = 'local') {
+      if (!parsed) return [];
+      const occurrences = [];
+      let current = new Date();
+      
+      // Shift start to top of current or next minute
+      current.setSeconds(0, 0);
+      current.setMinutes(current.getMinutes() + 1);
+
+      let iterations = 0;
+      const MAX_SEARCH = 350000; // ~8 months safe guard
+
+      while (occurrences.length < maxRuns && iterations < MAX_SEARCH) {
+        iterations++;
+        let checkDate = current;
+        
+        // Get timezone-aware components
+        let year, month, date, hours, minutes, day;
+        if (timezone === 'UTC') {
+          year = checkDate.getUTCFullYear();
+          month = checkDate.getUTCMonth() + 1;
+          date = checkDate.getUTCDate();
+          hours = checkDate.getUTCHours();
+          minutes = checkDate.getUTCMinutes();
+          day = checkDate.getUTCDay();
+        } else if (timezone === 'local') {
+          year = checkDate.getFullYear();
+          month = checkDate.getMonth() + 1;
+          date = checkDate.getDate();
+          hours = checkDate.getHours();
+          minutes = checkDate.getMinutes();
+          day = checkDate.getDay();
+        } else {
+          const fmt = new Intl.DateTimeFormat('en-US', {
+            timeZone: timezone,
+            year: 'numeric', month: 'numeric', day: 'numeric',
+            hour: 'numeric', minute: 'numeric', second: 'numeric',
+            weekday: 'short', hour12: false
+          }).formatToParts(checkDate);
+          
+          const p = {};
+          fmt.forEach(item => p[item.type] = item.value);
+          year = parseInt(p.year, 10);
+          month = parseInt(p.month, 10);
+          date = parseInt(p.day, 10);
+          hours = parseInt(p.hour, 10) === 24 ? 0 : parseInt(p.hour, 10);
+          minutes = parseInt(p.minute, 10);
+          const wDayMap = { 'Sun': 0, 'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5, 'Sat': 6 };
+          day = wDayMap[p.weekday] ?? 0;
+        }
+
+        // Fast match check
+        if (parsed.months.includes(month)) {
+          // In standard cron, if both DOM and DOW are specified, it is OR, if one is wildcard it is AND
+          let dayMatch = false;
+          if (parsed.domWildcard && parsed.dowWildcard) {
+            dayMatch = true;
+          } else if (!parsed.domWildcard && !parsed.dowWildcard) {
+            dayMatch = parsed.doms.includes(date) || parsed.dows.includes(day);
+          } else if (!parsed.domWildcard) {
+            dayMatch = parsed.doms.includes(date);
+          } else {
+            dayMatch = parsed.dows.includes(day);
+          }
+
+          if (dayMatch && parsed.hours.includes(hours) && parsed.minutes.includes(minutes)) {
+            occurrences.push(new Date(current.getTime()));
+          }
+        }
+        
+        // Advance 1 minute
+        current.setTime(current.getTime() + 60000);
+      }
+
+      return occurrences;
+    }
+
+    // Relative time string helper
+    function getRelativeTimeString(targetDate) {
+      const diffMs = targetDate.getTime() - Date.now();
+      const diffSecs = Math.round(diffMs / 1000);
+      if (diffSecs < 60) return "in a few seconds";
+      const diffMins = Math.floor(diffSecs / 60);
+      if (diffMins < 60) return `in ${diffMins}m`;
+      const diffHours = Math.floor(diffMins / 60);
+      const remMins = diffMins % 60;
+      if (diffHours < 24) return `in ${diffHours}h ${remMins}m`;
+      const diffDays = Math.floor(diffHours / 24);
+      const remHours = diffHours % 24;
+      return `in ${diffDays}d ${remHours}h`;
+    }
+
+    // Format Date according to timezone
+    function formatTargetDate(d, timezone) {
+      const opts = {
+        year: 'numeric', month: 'short', day: '2-digit',
+        weekday: 'short', hour: '2-digit', minute: '2-digit',
+        hour12: true
+      };
+      if (timezone !== 'local') {
+        opts.timeZone = timezone;
+      }
+      return new Intl.DateTimeFormat('en-US', opts).format(d);
+    }
+
+    // Code generators
+    function generateCodeSnippet(cronStr, tab) {
+      switch(tab) {
+        case 'k8s':
+          return `apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: automated-task
+  labels:
+    app: worker
+spec:
+  schedule: "${cronStr}"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+          - name: runner
+            image: alpine:latest
+            command: ["/bin/sh", "-c", "echo Task Started && date"]
+          restartPolicy: OnFailure`;
+        case 'gh':
+          return `name: Scheduled Workflow
+
+on:
+  schedule:
+    # Runs: ${cronStr}
+    - cron: '${cronStr}'
+  workflow_dispatch:
+
+jobs:
+  run-scheduled-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Script
+        run: |
+          echo "Triggered via Cron Schedule: ${cronStr}"
+          npm run start`;
+        case 'aws':
+          return `{
+  "Source": "aws.events",
+  "DetailType": "Scheduled Event",
+  "Resources": [
+    "arn:aws:events:us-east-1:123456789012:rule/scheduled-task-rule"
+  ],
+  "EventBridgeRule": {
+    "Name": "daily-sync-event",
+    "ScheduleExpression": "cron(${cronStr === '* * * * *' ? '* * * * ? *' : cronToAws(cronStr)})",
+    "State": "ENABLED",
+    "Description": "Auto generated from Cron Schedule Architect"
+  }
+}`;
+        case 'node':
+          return `const cron = require('node-cron');
+
+// Schedule: ${cronStr}
+const task = cron.schedule('${cronStr}', () => {
+  console.log('[Runner] Executing scheduled cron task at:', new Date().toISOString());
+  // Add business logic execution here...
+}, {
+  scheduled: true,
+  timezone: "${activeTimezone === 'local' ? 'UTC' : activeTimezone}"
+});
+
+console.log('Cron worker daemon registered and active.');`;
+        default:
+          return '';
+      }
+    }
+
+    function cronToAws(str) {
+      // Simple conversion: standard 5 part to AWS 6 part (min hr dom mon dow year)
+      const p = str.split(' ');
+      if (p.length !== 5) return str;
+      let dom = p[2];
+      let dow = p[4];
+      if (dom === '*' && dow === '*') {
+        dow = '?';
+      } else if (dom === '*') {
+        dow = dow.replace(/0/g, '7');
+      } else {
+        dow = '?';
+      }
+      return `${p[0]} ${p[1]} ${dom} ${p[3]} ${dow} *`;
+    }
+
+    // UI Renderers
+    function renderUI() {
+      const val = currentCron.trim();
+      const parsed = parseCron(val);
+      const isValid = parsed !== null;
+
+      const validBadge = document.getElementById('validBadge');
+      const humanReadable = document.getElementById('humanReadableText');
+      const nextRunsContainer = document.getElementById('nextRunsContainer');
+      const hourlyTimeline = document.getElementById('hourlyTimeline');
+      const codeBlock = document.getElementById('codeBlock');
+
+      if (!isValid) {
+        validBadge.className = "text-xs font-mono px-2 py-0.5 rounded border border-rose-500/30 bg-rose-500/10 text-rose-400";
+        validBadge.textContent = "Invalid Format";
+        humanReadable.textContent = "Invalid or unsupported cron syntax. Please enter standard 5 fields: (Minute 0-59) (Hour 0-23) (Day 1-31) (Month 1-12) (Weekday 0-6).";
+        humanReadable.classList.add('text-rose-400');
+        nextRunsContainer.innerHTML = `<div class="p-4 rounded border border-rose-900/50 bg-rose-950/20 text-rose-300 text-xs font-mono">Cannot compute execution projection: Invalid cron format.</div>`;
+        hourlyTimeline.innerHTML = '';
+        codeBlock.textContent = '// Fix syntax errors to generate manifest';
+        return;
+      }
+
+      // Valid State
+      humanReadable.classList.remove('text-rose-400');
+      validBadge.className = "text-xs font-mono px-2 py-0.5 rounded border border-emerald-500/30 bg-emerald-500/10 text-emerald-400";
+      validBadge.textContent = "Valid Syntax";
+      humanReadable.textContent = `“${humanizeCron(val)}”`;
+
+      // Update builder values display
+      document.getElementById('builderValMin').textContent = parsed.raw[0];
+      document.getElementById('builderValHour').textContent = parsed.raw[1];
+      document.getElementById('builderValDom').textContent = parsed.raw[2];
+      document.getElementById('builderValMonth').textContent = parsed.raw[3];
+      document.getElementById('builderValDow').textContent = parsed.raw[4];
+
+      // Generate next 12 executions
+      const occurrences = getNextOccurrences(parsed, 12, activeTimezone);
+      if (occurrences.length === 0) {
+        nextRunsContainer.innerHTML = `<div class="p-4 rounded border border-amber-900/40 bg-amber-950/20 text-amber-300 text-xs font-mono">No upcoming matching executions found within the next 8 months.</div>`;
+      } else {
+        nextRunsContainer.innerHTML = occurrences.map((occ, idx) => {
+          const formatted = formatTargetDate(occ, activeTimezone);
+          const rel = getRelativeTimeString(occ);
+          const isFirst = idx === 0;
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-lg border ${isFirst ? 'border-emerald-500/40 bg-emerald-950/20 text-emerald-300' : 'border-zinc-800 bg-zinc-950 text-zinc-300'} text-xs font-mono transition hover:border-zinc-700">
+              <div class="flex items-center gap-2.5">
+                <span class="text-[10px] w-4 text-center ${isFirst ? 'text-emerald-400 font-bold' : 'text-zinc-600'}">${idx + 1}</span>
+                <span class="tracking-wide">${formatted}</span>
+              </div>
+              <span class="text-[11px] px-2 py-0.5 rounded ${isFirst ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${rel}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 24-Hour Hourly Timeline Calculation
+      hourlyTimeline.innerHTML = '';
+      for (let h = 0; h < 24; h++) {
+        const runsInHour = parsed.hours.includes(h);
+        const minuteCount = runsInHour ? parsed.minutes.length : 0;
+        let bgClass = "bg-zinc-800/40 text-zinc-600 border-zinc-800";
+        let activeBadge = "";
+
+        if (runsInHour) {
+          if (minuteCount >= 10) {
+            bgClass = "bg-emerald-500/30 text-emerald-300 border-emerald-500/50";
+          } else {
+            bgClass = "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+          }
+          activeBadge = `<div class="text-[9px] font-mono mt-0.5 opacity-90">${minuteCount}x</div>`;
+        }
+
+        const hourBox = document.createElement('div');
+        hourBox.className = `p-1 text-center rounded border flex flex-col justify-center items-center transition ${bgClass}`;
+        hourBox.title = `Hour ${String(h).padStart(2, '0')}:00 - Runs ${minuteCount} times`;
+        hourBox.innerHTML = `<span class="text-[10px] font-mono leading-none">${h}</span>${activeBadge}`;
+        hourlyTimeline.appendChild(hourBox);
+      }
+
+      // Update Code block
+      codeBlock.textContent = generateCodeSnippet(val, activeTab);
+    }
+
+    // Setup Listeners
+    document.addEventListener('DOMContentLoaded', () => {
+      const cronInput = document.getElementById('cronInput');
+      const presetSelect = document.getElementById('presetSelect');
+      const timezoneSelect = document.getElementById('timezoneSelect');
+      const copyCronBtn = document.getElementById('copyCronBtn');
+      const copyCodeBtn = document.getElementById('copyCodeBtn');
+      const codeTabs = document.querySelectorAll('.code-tab');
+      const segButtons = document.querySelectorAll('.seg-btn');
+
+      // Input dispatch
+      cronInput.addEventListener('input', (e) => {
+        currentCron = e.target.value;
+        renderUI();
+      });
+
+      // Preset Switcher
+      presetSelect.addEventListener('change', (e) => {
+        currentCron = e.target.value;
+        cronInput.value = currentCron;
+        renderUI();
+      });
+
+      // Timezone Switcher
+      timezoneSelect.addEventListener('change', (e) => {
+        activeTimezone = e.target.value;
+        renderUI();
+      });
+
+      // Builder Click Buttons
+      segButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fieldIdx = parseInt(btn.dataset.field, 10);
+          const newVal = btn.dataset.val;
+          const parts = currentCron.trim().split(/\s+/);
+          if (parts.length === 5) {
+            parts[fieldIdx] = newVal;
+            currentCron = parts.join(' ');
+            cronInput.value = currentCron;
+            renderUI();
+          }
+        });
+      });
+
+      // Code Tabs
+      codeTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          codeTabs.forEach(t => {
+            t.className = "code-tab px-2.5 py-1 rounded text-zinc-400 hover:text-zinc-200";
+          });
+          tab.className = "code-tab px-2.5 py-1 rounded bg-zinc-800 text-emerald-400 font-medium";
+          activeTab = tab.dataset.tab;
+          renderUI();
+        });
+      });
+
+      // Copy Actions
+      copyCronBtn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(currentCron);
+          const original = copyCronBtn.innerText;
+          copyCronBtn.innerText = "Copied!";
+          copyCronBtn.classList.add('bg-emerald-600', 'text-white');
+          setTimeout(() => {
+            copyCronBtn.innerText = original;
+            copyCronBtn.classList.remove('bg-emerald-600', 'text-white');
+          }, 1500);
+        } catch(err) {
+          console.error(err);
+        }
+      });
+
+      copyCodeBtn.addEventListener('click', async () => {
+        const snippet = document.getElementById('codeBlock').textContent;
+        try {
+          await navigator.clipboard.writeText(snippet);
+          const original = copyCodeBtn.innerText;
+          copyCodeBtn.innerText = "Copied!";
+          copyCodeBtn.classList.add('bg-emerald-600', 'text-white');
+          setTimeout(() => {
+            copyCodeBtn.innerText = original;
+            copyCodeBtn.classList.remove('bg-emerald-600', 'text-white');
+          }, 1500);
+        } catch(err) {
+          console.error(err);
+        }
+      });
+
+      // Initial Render
+      renderUI();
+    });
+  </script>
+</body>
+</html>

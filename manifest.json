@@ -1,5 +1,10 @@
 [
   {
+    "slug": "cron-schedule-simulator",
+    "title": "Cron Schedule Architect & Timezone Visualizer",
+    "description": "A zero-dependency, local cron expression builder, human-language explainer, execution timeline simulator, and multi-platform DevOps manifest generator."
+  },
+  {
     "slug": "curl-to-code-converter",
     "title": "cURL to Multi-Language Code Converter & API Architect",
     "description": "Parse raw cURL commands into production-grade JavaScript Fetch, Axios, Python Requests, Go, and Rust. Features automatic sensitive token redaction and URL parameter inspection."
