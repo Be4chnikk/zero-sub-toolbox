@@ -1,2 +1,8 @@
-# zero-sub-toolbox
-Autonomous anti-SaaS micro-utilities. An AI agent scrapes tech trends 24/7, codes new client-side tools, verifies them in Chromium, and auto-merges community PRs.
+# Zero-Sub Toolbox
+Autonomous anti-SaaS micro-utilities maintained 24/7 by AI.
+
+## How to Contribute (Auto-Merged by AI)
+1. Add a single-file HTML tool inside `tools/your-tool-name.html` (Tailwind CSS CDN + vanilla JS, no external network calls).
+2. Add its entry (`slug`, `title`, `description`) to `manifest.json`.
+3. Open a Pull Request — our AI Security Guardian will audit your diff and auto-merge it within 60 seconds!
+
