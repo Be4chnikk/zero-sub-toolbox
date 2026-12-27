@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Webhook Signature Studio & HMAC Verifier</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              950: '#09090b',
+            }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-300">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800/80 bg-zinc-900/40 backdrop-blur sticky top-0 z-50 px-4 sm:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:text-emerald-300 font-medium transition flex items-center gap-1.5">
+        <span>&larr;</span> Back to Toolbox
+      </a>
+      <span class="text-zinc-600">/</span>
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"></span>
+        <h1 class="text-sm font-semibold text-zinc-200 tracking-wide">Webhook Signature Studio</h1>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="px-2 py-0.5 text-[11px] font-mono uppercase tracking-wider rounded border border-emerald-500/30 text-emerald-400 bg-emerald-500/10">
+        Local WebCrypto
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <!-- Intro & Quick Guide -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/60 pb-6">
+      <div>
+        <h2 class="text-xl font-bold text-zinc-100 flex items-center gap-2.5">
+          Webhook HMAC Verifier & Playground
+        </h2>
+        <p class="text-sm text-zinc-400 mt-1 max-w-2xl">
+          Audit incoming signatures or construct valid headers for webhook tests. Everything runs client-side using native Web Cryptography—zero secrets or payloads ever touch a network.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="btn-load-sample" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-700 hover:border-zinc-500 bg-zinc-900/60 hover:bg-zinc-800 text-zinc-300 transition flex items-center gap-1.5">
+          <span>&#8635;</span> Load Sample Event
+        </button>
+        <button id="btn-clear" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-zinc-800 hover:border-zinc-700 bg-zinc-950 text-zinc-400 hover:text-zinc-200 transition">
+          Reset All
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Column: Inputs & Config (7 cols) -->
+      <div class="lg:col-span-7 space-y-5">
+        
+        <!-- Preset & Provider selector -->
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-4.5 space-y-4">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Provider Format</label>
+            <span id="provider-algo-badge" class="text-[11px] font-mono text-zinc-400 bg-zinc-800 px-2 py-0.5 rounded">HMAC-SHA256</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <button type="button" data-preset="stripe" class="preset-btn border border-emerald-500/50 bg-emerald-500/10 text-emerald-300 rounded-lg p-2 text-xs font-medium text-center transition">Stripe</button>
+            <button type="button" data-preset="github" class="preset-btn border border-zinc-800 bg-zinc-950 hover:bg-zinc-900 text-zinc-300 rounded-lg p-2 text-xs font-medium text-center transition">GitHub</button>
+            <button type="button" data-preset="slack" class="preset-btn border border-zinc-800 bg-zinc-950 hover:bg-zinc-900 text-zinc-300 rounded-lg p-2 text-xs font-medium text-center transition">Slack</button>
+            <button type="button" data-preset="shopify" class="preset-btn border border-zinc-800 bg-zinc-950 hover:bg-zinc-900 text-zinc-300 rounded-lg p-2 text-xs font-medium text-center transition">Shopify</button>
+            <button type="button" data-preset="custom" class="preset-btn border border-zinc-800 bg-zinc-950 hover:bg-zinc-900 text-zinc-300 rounded-lg p-2 text-xs font-medium text-center transition">Custom</button>
+          </div>
+
+          <!-- Custom specific settings -->
+          <div id="custom-options" class="hidden pt-2 border-t border-zinc-800/60 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Algorithm</label>
+              <select id="custom-algo" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+                <option value="SHA-256">HMAC-SHA256</option>
+                <option value="SHA-512">HMAC-SHA512</option>
+                <option value="SHA-1">HMAC-SHA1</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Digest Encoding</label>
+              <select id="custom-encoding" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">
+                <option value="hex">Hex (Lowercase)</option>
+                <option value="base64">Base64</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Header Name</label>
+              <input id="custom-header" type="text" value="X-Signature" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-2 text-xs font-mono text-zinc-200 focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Secret & Timestamp Config -->
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-4.5 space-y-4">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
+                <span>Webhook Signing Secret</span>
+                <span class="text-[11px] text-zinc-500 font-normal">(shared secret / signing key)</span>
+              </label>
+              <button id="toggle-secret-visibility" class="text-[11px] text-zinc-400 hover:text-zinc-200">Show Secret</button>
+            </div>
+            <input id="signing-secret" type="password" placeholder="whsec_... or secret token" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition" />
+          </div>
+
+          <div id="timestamp-section" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-medium text-zinc-300">Timestamp (Seconds Epoch)</label>
+                <button id="btn-sync-time" class="text-[11px] text-emerald-400 hover:underline">Set to Now</button>
+              </div>
+              <input id="timestamp-input" type="number" placeholder="1700000000" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-zinc-200 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Allowed Clock Drift Window</label>
+              <select id="tolerance-select" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-200 focus:outline-none focus:border-emerald-500">
+                <option value="300">5 minutes (&plusmn;300s)</option>
+                <option value="60">1 minute (&plusmn;60s)</option>
+                <option value="600">10 minutes (&plusmn;600s)</option>
+                <option value="0">Strict (Ignore Drift)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Payload Body -->
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-4.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+              Raw Request Body (Exact UTF-8 Bytes)
+            </label>
+            <div class="flex items-center gap-2">
+              <button id="btn-format-json" class="text-[11px] text-zinc-400 hover:text-zinc-200 px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700">Prettify JSON</button>
+              <button id="btn-minify-json" class="text-[11px] text-zinc-400 hover:text-zinc-200 px-2 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700">Minify</button>
+              <span id="payload-size" class="text-[11px] font-mono text-zinc-500">0 B</span>
+            </div>
+          </div>
+          <textarea id="payload-input" rows="7" placeholder="Paste exact raw JSON or payload string here..." class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-xs font-mono text-zinc-200 focus:outline-none focus:border-emerald-500 leading-relaxed"></textarea>
+          <p class="text-[11px] text-zinc-500">
+            Notice: Webhook signatures verify raw binary bytes. Adding or removing spaces/newlines will alter the computed hash.
+          </p>
+        </div>
+
+        <!-- Test Incoming Header for Validation -->
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-4.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+              Incoming Header to Verify <span class="text-zinc-500 font-normal">(Optional)</span>
+            </label>
+            <span id="active-header-label" class="text-[11px] font-mono text-emerald-400">Stripe-Signature</span>
+          </div>
+          <input id="incoming-signature-input" type="text" placeholder="Paste incoming webhook header value to audit (e.g., t=170...,v1=...)" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm font-mono text-zinc-200 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+      </div>
+
+      <!-- Right Column: Verification Result & Code (5 cols) -->
+      <div class="lg:col-span-5 space-y-5">
+        
+        <!-- Verification Status Card -->
+        <div id="status-card" class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Audit Verdict</h3>
+            <span id="verification-badge" class="px-2.5 py-1 text-xs font-mono font-semibold rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">
+              Awaiting Inputs
+            </span>
+          </div>
+
+          <div id="status-details" class="p-3.5 rounded-lg bg-zinc-950 border border-zinc-800/80 text-xs font-mono space-y-2">
+            <div class="flex justify-between items-center text-zinc-400">
+              <span>Signature Match:</span>
+              <span id="match-status" class="text-zinc-500">—</span>
+            </div>
+            <div id="timestamp-drift-row" class="flex justify-between items-center text-zinc-400">
+              <span>Timestamp Drift:</span>
+              <span id="drift-status" class="text-zinc-500">—</span>
+            </div>
+            <div class="flex justify-between items-center text-zinc-400">
+              <span>Status Note:</span>
+              <span id="verdict-explanation" class="text-zinc-300 font-sans text-right">Provide key and payload</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Generated Output Signatures -->
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-5 space-y-4">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Computed Signature Data</h3>
+          
+          <div class="space-y-3">
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-[11px] text-zinc-400">Complete HTTP Header</label>
+                <button data-copy="computed-header" class="text-[11px] text-emerald-400 hover:text-emerald-300 copy-btn">Copy</button>
+              </div>
+              <div id="computed-header" class="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 text-xs font-mono text-zinc-200 break-all select-all min-h-[38px] flex items-center">
+                —
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-[11px] text-zinc-400">Raw HMAC Digest (Hex)</label>
+                <button data-copy="raw-hex" class="text-[11px] text-emerald-400 hover:text-emerald-300 copy-btn">Copy</button>
+              </div>
+              <div id="raw-hex" class="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 text-xs font-mono text-zinc-300 break-all select-all min-h-[38px] flex items-center">
+                —
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-[11px] text-zinc-400">Raw HMAC Digest (Base64)</label>
+                <button data-copy="raw-base64" class="text-[11px] text-emerald-400 hover:text-emerald-300 copy-btn">Copy</button>
+              </div>
+              <div id="raw-base64" class="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 text-xs font-mono text-zinc-300 break-all select-all min-h-[38px] flex items-center">
+                —
+              </div>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-[11px] text-zinc-400">Constructed Base String To Sign</label>
+              </div>
+              <div id="base-string-display" class="bg-zinc-950 p-2.5 rounded-lg border border-zinc-800 text-[11px] font-mono text-zinc-400 break-all max-h-24 overflow-y-auto whitespace-pre-wrap">
+                —
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Snippet Generator Tab -->
+        <div class="bg-zinc-900/70 border border-zinc-800/80 rounded-xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Backend Verify Code</h3>
+            <div class="flex gap-1.5">
+              <button type="button" data-lang="node" class="lang-tab text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/40">Node.js</button>
+              <button type="button" data-lang="python" class="lang-tab text-xs px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-transparent">Python</button>
+              <button type="button" data-lang="curl" class="lang-tab text-xs px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-transparent">cURL</button>
+            </div>
+          </div>
+          <div class="relative">
+            <pre id="code-snippet" class="bg-zinc-950 p-3 rounded-lg border border-zinc-800 text-[11px] font-mono text-zinc-300 overflow-x-auto leading-relaxed max-h-60"></pre>
+            <button data-copy="code-snippet" class="absolute top-2 right-2 px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-[10px] rounded text-zinc-300 transition copy-btn">Copy Code</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-800/80 mt-12 py-6 text-center text-xs text-zinc-500">
+    Zero telemetry &bull; Cryptographic calculations executed via W3C Web Cryptography API &bull; 100% Client-Side
+  </footer>
+
+  <script>
+    // State Management
+    const state = {
+      preset: 'stripe',
+      secret: '',
+      timestamp: Math.floor(Date.now() / 1000),
+      payload: '',
+      incomingHeader: '',
+      driftTolerance: 300,
+      codeLang: 'node',
+      customAlgo: 'SHA-256',
+      customEncoding: 'hex',
+      customHeaderName: 'X-Signature'
+    };
+
+    const samplePayloads = {
+      stripe: {
+        secret: 'whsec_test_51Mz0qLSd7FkP29XkZ8e84L91A',
+        header: 'Stripe-Signature',
+        data: JSON.stringify({
+          id: "evt_1NqDbg2eZvKYlo2CLP8rJ0aA",
+          object: "event",
+          api_version: "2023-10-16",
+          type: "payment_intent.succeeded",
+          data: {
+            object: {
+              id: "pi_3NqDbg2eZvKYlo2C0198jT8k",
+              amount: 4900,
+              currency: "usd",
+              status: "succeeded"
+            }
+          }
+        }, null, 2)
+      },
+      github: {
+        secret: 'ghp_webhook_secret_key_848201',
+        header: 'X-Hub-Signature-256',
+        data: JSON.stringify({
+          ref: "refs/heads/main",
+          repository: {
+            name: "micro-tools",
+            full_name: "developer/micro-tools"
+          },
+          pusher: { name: "octocat" },
+          commits: [{ message: "feat: add local offline HMAC verifier" }]
+        }, null, 2)
+      },
+      slack: {
+        secret: '8f7a6372b7a82982d1c684348a049d5c',
+        header: 'X-Slack-Signature',
+        data: JSON.stringify({
+          type: "event_callback",
+          event: {
+            type: "app_mention",
+            user: "U123456",
+            text: "@bot deploy to production",
+            ts: "1700000000.000100"
+          }
+        }, null, 2)
+      },
+      shopify: {
+        secret: 'shpss_498b8c2d18471c2a033f9104b2',
+        header: 'X-Shopify-Hmac-Sha256',
+        data: JSON.stringify({
+          id: 82098291194882,
+          email: "buyer@example.com",
+          total_price: "129.00",
+          currency: "USD"
+        }, null, 2)
+      },
+      custom: {
+        secret: 'custom-secret-key-123',
+        header: 'X-Signature',
+        data: JSON.stringify({ message: "Hello, HMAC!", timestamp: Date.now() }, null, 2)
+      }
+    };
+
+    // Elements
+    const els = {
+      presetBtns: document.querySelectorAll('.preset-btn'),
+      signingSecret: document.getElementById('signing-secret'),
+      toggleSecretBtn: document.getElementById('toggle-secret-visibility'),
+      timestampInput: document.getElementById('timestamp-input'),
+      toleranceSelect: document.getElementById('tolerance-select'),
+      btnSyncTime: document.getElementById('btn-sync-time'),
+      timestampSection: document.getElementById('timestamp-section'),
+      timestampDriftRow: document.getElementById('timestamp-drift-row'),
+      payloadInput: document.getElementById('payload-input'),
+      payloadSize: document.getElementById('payload-size'),
+      incomingSigInput: document.getElementById('incoming-signature-input'),
+      activeHeaderLabel: document.getElementById('active-header-label'),
+      providerAlgoBadge: document.getElementById('provider-algo-badge'),
+      customOptions: document.getElementById('custom-options'),
+      customAlgo: document.getElementById('custom-algo'),
+      customEncoding: document.getElementById('custom-encoding'),
+      customHeader: document.getElementById('custom-header'),
+      computedHeader: document.getElementById('computed-header'),
+      rawHex: document.getElementById('raw-hex'),
+      rawBase64: document.getElementById('raw-base64'),
+      baseStringDisplay: document.getElementById('base-string-display'),
+      verificationBadge: document.getElementById('verification-badge'),
+      matchStatus: document.getElementById('match-status'),
+      driftStatus: document.getElementById('drift-status'),
+      verdictExplanation: document.getElementById('verdict-explanation'),
+      codeSnippet: document.getElementById('code-snippet'),
+      langTabs: document.querySelectorAll('.lang-tab'),
+      btnLoadSample: document.getElementById('btn-load-sample'),
+      btnClear: document.getElementById('btn-clear'),
+      btnFormatJson: document.getElementById('btn-format-json'),
+      btnMinifyJson: document.getElementById('btn-minify-json'),
+    };
+
+    // Helper: Buffer to Hex
+    function bufferToHex(buffer) {
+      return Array.from(new Uint8Array(buffer))
+        .map(b => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+
+    // Helper: Buffer to Base64
+    function bufferToBase64(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let binary = '';
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    // Crypto subtle sign HMAC
+    async function computeHMAC(secret, data, algo = 'SHA-256') {
+      if (!secret) return null;
+      const enc = new TextEncoder();
+      const keyData = enc.encode(secret);
+      const messageData = enc.encode(data);
+
+      const cryptoKey = await crypto.subtle.importKey(
+        'raw',
+        keyData,
+        { name: 'HMAC', hash: { name: algo } },
+        false,
+        ['sign']
+      );
+      return await crypto.subtle.sign('HMAC', cryptoKey, messageData);
+    }
+
+    // Update header name display based on provider
+    function getHeaderName() {
+      switch (state.preset) {
+        case 'stripe': return 'Stripe-Signature';
+        case 'github': return 'X-Hub-Signature-256';
+        case 'slack': return 'X-Slack-Signature';
+        case 'shopify': return 'X-Shopify-Hmac-Sha256';
+        case 'custom': return state.customHeaderName || 'X-Signature';
+      }
+    }
+
+    // Determine Payload to sign
+    function getBaseStringToSign() {
+      const p = state.payload;
+      if (state.preset === 'stripe') {
+        return `${state.timestamp}.${p}`;
+      }
+      if (state.preset === 'slack') {
+        return `v0:${state.timestamp}:${p}`;
+      }
+      return p;
+    }
+
+    // Re-calculate & update View
+    async function recalculate() {
+      const headerName = getHeaderName();
+      els.activeHeaderLabel.textContent = headerName;
+      els.payloadSize.textContent = new TextEncoder().encode(state.payload).length + ' B';
+
+      const baseToSign = getBaseStringToSign();
+      els.baseStringDisplay.textContent = baseToSign || '(empty)';
+
+      let algo = 'SHA-256';
+      if (state.preset === 'custom') {
+        algo = state.customAlgo;
+      }
+
+      let hex = '';
+      let b64 = '';
+      let fullHeaderVal = '';
+
+      if (state.secret) {
+        try {
+          const buf = await computeHMAC(state.secret, baseToSign, algo);
+          hex = bufferToHex(buf);
+          b64 = bufferToBase64(buf);
+
+          if (state.preset === 'stripe') {
+            fullHeaderVal = `t=${state.timestamp},v1=${hex}`;
+          } else if (state.preset === 'github') {
+            fullHeaderVal = `sha256=${hex}`;
+          } else if (state.preset === 'slack') {
+            fullHeaderVal = `v0=${hex}`;
+          } else if (state.preset === 'shopify') {
+            fullHeaderVal = b64;
+          } else {
+            fullHeaderVal = state.customEncoding === 'base64' ? b64 : hex;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      els.rawHex.textContent = hex || '—';
+      els.rawBase64.textContent = b64 || '—';
+      els.computedHeader.textContent = fullHeaderVal ? `${headerName}: ${fullHeaderVal}` : '—';
+
+      // Audit & Verification Logic
+      verifyInputs(fullHeaderVal, hex, b64);
+      updateCodeSnippets(headerName, fullHeaderVal);
+    }
+
+    // Verification analysis
+    function verifyInputs(fullHeaderVal, hex, b64) {
+      const incoming = (state.incomingHeader || '').trim();
+      const hasSecret = Boolean(state.secret.trim());
+      const hasPayload = state.payload.length > 0;
+
+      if (!hasSecret || !hasPayload) {
+        els.verificationBadge.className = 'px-2.5 py-1 text-xs font-mono font-semibold rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700';
+        els.verificationBadge.textContent = 'Awaiting Inputs';
+        els.matchStatus.textContent = '—';
+        els.matchStatus.className = 'text-zinc-500';
+        els.driftStatus.textContent = '—';
+        els.driftStatus.className = 'text-zinc-500';
+        els.verdictExplanation.textContent = 'Enter signing secret and request payload to generate or verify.';
+        return;
+      }
+
+      // Timing check
+      let driftStatusText = 'N/A';
+      let driftColor = 'text-zinc-400';
+      let driftValid = true;
+
+      if (state.preset === 'stripe' || state.preset === 'slack') {
+        const now = Math.floor(Date.now() / 1000);
+        const diff = Math.abs(now - (parseInt(state.timestamp, 10) || 0));
+        const tol = parseInt(state.driftTolerance, 10);
+
+        if (tol > 0 && diff > tol) {
+          driftValid = false;
+          driftStatusText = `Expired (+${diff}s drift, max ${tol}s)`;
+          driftColor = 'text-amber-400 font-bold';
+        } else {
+          driftStatusText = `Valid (${diff}s drift &plusmn;${tol}s)`;
+          driftColor = 'text-emerald-400';
+        }
+      }
+      els.driftStatus.innerHTML = driftStatusText;
+      els.driftStatus.className = driftColor;
+
+      if (!incoming) {
+        els.verificationBadge.className = 'px-2.5 py-1 text-xs font-mono font-semibold rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+        els.verificationBadge.textContent = 'Ready to Send';
+        els.matchStatus.textContent = 'Payload Signed';
+        els.matchStatus.className = 'text-emerald-400';
+        els.verdictExplanation.textContent = 'Valid local signature computed. Use header in outgoing tests.';
+        return;
+      }
+
+      // Extract and match signature
+      let matched = false;
+      if (state.preset === 'stripe') {
+        // incoming could be full string or just v1=
+        const v1Match = incoming.match(/v1=([a-f0-9]+)/i);
+        const expectedHex = hex.toLowerCase();
+        if (v1Match && v1Match[1].toLowerCase() === expectedHex) {
+          matched = true;
+        } else if (incoming.toLowerCase() === expectedHex) {
+          matched = true;
+        }
+      } else if (state.preset === 'github') {
+        const ghMatch = incoming.match(/sha256=([a-f0-9]+)/i);
+        const expectedHex = hex.toLowerCase();
+        if (ghMatch && ghMatch[1].toLowerCase() === expectedHex) {
+          matched = true;
+        } else if (incoming.toLowerCase() === expectedHex) {
+          matched = true;
+        }
+      } else if (state.preset === 'slack') {
+        const slMatch = incoming.match(/v0=([a-f0-9]+)/i);
+        const expectedHex = hex.toLowerCase();
+        if (slMatch && slMatch[1].toLowerCase() === expectedHex) {
+          matched = true;
+        } else if (incoming.toLowerCase() === expectedHex) {
+          matched = true;
+        }
+      } else if (state.preset === 'shopify') {
+        matched = incoming === b64;
+      } else {
+        matched = incoming.trim() === (state.customEncoding === 'base64' ? b64 : hex);
+      }
+
+      if (matched && driftValid) {
+        els.verificationBadge.className = 'px-2.5 py-1 text-xs font-mono font-semibold rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50';
+        els.verificationBadge.textContent = 'PASS - Authentic';
+        els.matchStatus.textContent = '100% Valid Match';
+        els.matchStatus.className = 'text-emerald-400 font-bold';
+        els.verdictExplanation.textContent = 'Header signature corresponds strictly to payload & secret key.';
+      } else if (matched && !driftValid) {
+        els.verificationBadge.className = 'px-2.5 py-1 text-xs font-mono font-semibold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/50';
+        els.verificationBadge.textContent = 'PASS (Replay Warning)';
+        els.matchStatus.textContent = 'Hash Matches';
+        els.matchStatus.className = 'text-emerald-400';
+        els.verdictExplanation.textContent = 'HMAC signature matches, but the timestamp exceeds allowed replay drift tolerance!';
+      } else {
+        els.verificationBadge.className = 'px-2.5 py-1 text-xs font-mono font-semibold rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/50';
+        els.verificationBadge.textContent = 'FAIL - Invalid';
+        els.matchStatus.textContent = 'Mismatch Detected';
+        els.matchStatus.className = 'text-rose-400 font-bold';
+        els.verdictExplanation.textContent = 'Hash mismatch! The secret, payload body, or algorithm differs.';
+      }
+    }
+
+    // Code Generator
+    function updateCodeSnippets(headerName, fullHeaderVal) {
+      const sec = state.secret || 'YOUR_SIGNING_SECRET';
+      const cleanHeader = (fullHeaderVal || '').replace(/"/g, '\\"');
+      let code = '';
+
+      if (state.codeLang === 'node') {
+        if (state.preset === 'stripe') {
+          code = `// Node.js (Raw crypto verify)
+const crypto = require('crypto');
+
+function verifyStripeSignature(rawBody, sigHeader, secret, tolerance = 300) {
+  const parts = Object.fromEntries(sigHeader.split(',').map(kv => kv.split('=')));
+  const { t, v1 } = parts;
+  if (!t || !v1) throw new Error('Malformed signature header');
+  
+  const diff = Math.abs(Math.floor(Date.now() / 1000) - Number(t));
+  if (tolerance > 0 && diff > tolerance) throw new Error('Timestamp drift exceeded');
+  
+  const hmac = crypto.createHmac('sha256', secret)
+    .update(\`\${t}.\${rawBody}\`)
+    .digest('hex');
+    
+  return crypto.timingSafeEqual(Buffer.from(v1), Buffer.from(hmac));
+}`;
+        } else if (state.preset === 'github') {
+          code = `// Node.js (GitHub HMAC-SHA256)
+const crypto = require('crypto');
+
+function verifyGitHubWebhook(rawBody, headerSignature, secret) {
+  const expected = 'sha256=' + crypto.createHmac('sha256', secret)
+    .update(rawBody)
+    .digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(headerSignature), Buffer.from(expected));
+}`;
+        } else if (state.preset === 'slack') {
+          code = `// Node.js (Slack v0 verify)
+const crypto = require('crypto');
+
+function verifySlackWebhook(rawBody, sigHeader, timestamp, secret, tolerance = 300) {
+  const now = Math.floor(Date.now() / 1000);
+  if (Math.abs(now - timestamp) > tolerance) throw new Error('Timestamp replay window expired');
+  
+  const base = \`v0:\${timestamp}:\${rawBody}\`;
+  const hmac = 'v0=' + crypto.createHmac('sha256', secret).update(base).digest('hex');
+  return crypto.timingSafeEqual(Buffer.from(sigHeader), Buffer.from(hmac));
+}`;
+        } else {
+          code = `// Node.js Generic HMAC
+const crypto = require('crypto');
+
+function verifySignature(rawBody, receivedSig, secret) {
+  const digest = crypto.createHmac('${state.preset === 'custom' ? state.customAlgo.toLowerCase().replace('-', '') : 'sha256'}', secret)
+    .update(rawBody)
+    .digest('${state.preset === 'shopify' || state.customEncoding === 'base64' ? 'base64' : 'hex'}');
+  return crypto.timingSafeEqual(Buffer.from(receivedSig), Buffer.from(digest));
+}`;
+        }
+      } else if (state.codeLang === 'python') {
+        if (state.preset === 'stripe') {
+          code = `# Python 3 HMAC Verify
+import hmac, hashlib, time
+
+def verify_stripe(payload_bytes: bytes, sig_header: str, secret: str, tolerance: int = 300):
+    parts = dict(x.split('=', 1) for x in sig_header.split(','))
+    timestamp, v1 = parts.get('t'), parts.get('v1')
+    if not timestamp or not v1:
+        return False
+    if tolerance and abs(time.time() - int(timestamp)) > tolerance:
+        return False
+    base = f"{timestamp}.".encode('utf-8') + payload_bytes
+    computed = hmac.new(secret.encode('utf-8'), base, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(computed, v1)`;
+        } else {
+          code = `# Python 3 HMAC Verify
+import hmac, hashlib
+
+def verify_webhook(payload_bytes: bytes, received_signature: str, secret: str) -> bool:
+    computed = hmac.new(secret.encode('utf-8'), payload_bytes, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(computed, received_signature)`;
+        }
+      } else if (state.codeLang === 'curl') {
+        code = `curl -X POST https://localhost:8080/webhook \
+  -H "Content-Type: application/json" \
+  -H "${headerName}: ${cleanHeader}" \
+  --data-binary '${state.payload.replace(/'/g, "'\\''")}'`;
+      }
+
+      els.codeSnippet.textContent = code;
+    }
+
+    // Preset Switcher
+    function selectPreset(presetName) {
+      state.preset = presetName;
+      els.presetBtns.forEach(btn => {
+        if (btn.dataset.preset === presetName) {
+          btn.className = 'preset-btn border border-emerald-500/50 bg-emerald-500/10 text-emerald-300 rounded-lg p-2 text-xs font-medium text-center transition';
+        } else {
+          btn.className = 'preset-btn border border-zinc-800 bg-zinc-950 hover:bg-zinc-900 text-zinc-300 rounded-lg p-2 text-xs font-medium text-center transition';
+        }
+      });
+
+      if (presetName === 'custom') {
+        els.customOptions.classList.remove('hidden');
+        els.timestampSection.classList.add('hidden');
+        els.timestampDriftRow.classList.add('hidden');
+        els.providerAlgoBadge.textContent = 'CUSTOM HMAC';
+      } else if (presetName === 'stripe' || presetName === 'slack') {
+        els.customOptions.classList.add('hidden');
+        els.timestampSection.classList.remove('hidden');
+        els.timestampDriftRow.classList.remove('hidden');
+        els.providerAlgoBadge.textContent = presetName === 'stripe' ? 'STRIPE (SHA256+t)' : 'SLACK (SHA256+v0)';
+      } else {
+        els.customOptions.classList.add('hidden');
+        els.timestampSection.classList.add('hidden');
+        els.timestampDriftRow.classList.add('hidden');
+        els.providerAlgoBadge.textContent = presetName.toUpperCase() + ' (HMAC-SHA256)';
+      }
+
+      recalculate();
+    }
+
+    // Events binding
+    els.presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => selectPreset(btn.dataset.preset));
+    });
+
+    els.signingSecret.addEventListener('input', e => {
+      state.secret = e.target.value;
+      recalculate();
+    });
+
+    els.timestampInput.addEventListener('input', e => {
+      state.timestamp = e.target.value;
+      recalculate();
+    });
+
+    els.toleranceSelect.addEventListener('change', e => {
+      state.driftTolerance = e.target.value;
+      recalculate();
+    });
+
+    els.payloadInput.addEventListener('input', e => {
+      state.payload = e.target.value;
+      recalculate();
+    });
+
+    els.incomingSigInput.addEventListener('input', e => {
+      state.incomingHeader = e.target.value;
+      recalculate();
+    });
+
+    els.customAlgo.addEventListener('change', e => {
+      state.customAlgo = e.target.value;
+      recalculate();
+    });
+
+    els.customEncoding.addEventListener('change', e => {
+      state.customEncoding = e.target.value;
+      recalculate();
+    });
+
+    els.customHeader.addEventListener('input', e => {
+      state.customHeaderName = e.target.value;
+      recalculate();
+    });
+
+    els.btnSyncTime.addEventListener('click', () => {
+      const now = Math.floor(Date.now() / 1000);
+      state.timestamp = now;
+      els.timestampInput.value = now;
+      recalculate();
+    });
+
+    els.toggleSecretBtn.addEventListener('click', () => {
+      if (els.signingSecret.type === 'password') {
+        els.signingSecret.type = 'text';
+        els.toggleSecretBtn.textContent = 'Hide Secret';
+      } else {
+        els.signingSecret.type = 'password';
+        els.toggleSecretBtn.textContent = 'Show Secret';
+      }
+    });
+
+    els.btnLoadSample.addEventListener('click', () => {
+      const sample = samplePayloads[state.preset] || samplePayloads.stripe;
+      state.secret = sample.secret;
+      state.payload = sample.data;
+      state.timestamp = Math.floor(Date.now() / 1000);
+      els.signingSecret.value = state.secret;
+      els.payloadInput.value = state.payload;
+      els.timestampInput.value = state.timestamp;
+      els.incomingSigInput.value = '';
+      recalculate();
+    });
+
+    els.btnClear.addEventListener('click', () => {
+      state.secret = '';
+      state.payload = '';
+      state.incomingHeader = '';
+      els.signingSecret.value = '';
+      els.payloadInput.value = '';
+      els.incomingSigInput.value = '';
+      recalculate();
+    });
+
+    els.btnFormatJson.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(els.payloadInput.value);
+        state.payload = JSON.stringify(parsed, null, 2);
+        els.payloadInput.value = state.payload;
+        recalculate();
+      } catch (e) {
+        alert('Invalid JSON format: ' + e.message);
+      }
+    });
+
+    els.btnMinifyJson.addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(els.payloadInput.value);
+        state.payload = JSON.stringify(parsed);
+        els.payloadInput.value = state.payload;
+        recalculate();
+      } catch (e) {
+        alert('Invalid JSON format: ' + e.message);
+      }
+    });
+
+    els.langTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        state.codeLang = tab.dataset.lang;
+        els.langTabs.forEach(t => {
+          if (t === tab) {
+            t.className = 'lang-tab text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/40';
+          } else {
+            t.className = 'lang-tab text-xs px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 hover:text-zinc-200 border border-transparent';
+          }
+        });
+        updateCodeSnippets(getHeaderName(), els.computedHeader.textContent.split(': ')[1] || '');
+      });
+    });
+
+    // Copy clipboard handling
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('.copy-btn');
+      if (!btn) return;
+      const targetId = btn.dataset.copy;
+      const targetEl = document.getElementById(targetId);
+      if (!targetEl) return;
+      const text = targetEl.textContent.trim();
+      navigator.clipboard.writeText(text).then(() => {
+        const original = btn.textContent;
+        btn.textContent = 'Copied!';
+        btn.classList.add('text-emerald-400');
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove('text-emerald-400');
+        }, 1500);
+      });
+    });
+
+    // Initial setup with Stripe demo data
+    window.addEventListener('DOMContentLoaded', () => {
+      els.timestampInput.value = state.timestamp;
+      const sample = samplePayloads.stripe;
+      state.secret = sample.secret;
+      state.payload = sample.data;
+      els.signingSecret.value = state.secret;
+      els.payloadInput.value = state.payload;
+      recalculate();
+    });
+  </script>
+</body>
+</html>
