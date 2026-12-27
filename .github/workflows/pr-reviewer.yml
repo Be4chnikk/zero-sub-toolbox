@@ -1,0 +1,75 @@
+name: AI Pull Request Guardian
+
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  review-and-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install SDK
+        run: pip install -U google-genai
+
+      - name: AI Security & Quality Audit
+        id: audit
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch origin $BASE_SHA
+          DIFF=$(git diff $BASE_SHA HEAD)
+          export DIFF
+          python - << 'EOF'
+          import os, json
+          from google import genai
+
+          with open("manifest.json", "r", encoding="utf-8") as f:
+              json.load(f)
+
+          diff = os.environ["DIFF"]
+          client = genai.Client(api_key=os.environ["GEMINI_API_KEY"].strip())
+          prompt = f"""
+          You are a strict security & code auditor. Review this Pull Request git diff.
+          Rules:
+          1. Changes are ONLY allowed in `tools/*.html` and `manifest.json`.
+          2. Reject any crypto miners, cookie/localStorage theft, external network calls/scripts (except https://tailwindcss.com), or obfuscated code.
+          3. The tool must be functional, self-contained, and in English.
+          
+          Reply strictly starting with:
+          APPROVED: <short reason>
+          or
+          REJECTED: <short reason>
+          
+          Diff:
+          {diff[:30000]}
+          """
+          res = client.models.generate_content(model="gemini-2.5-pro", contents=prompt).text.strip()
+          print(res)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"decision={res.splitlines()[0]}\n")
+          if not res.startswith("APPROVED"):
+              exit(1)
+          EOF
+
+      - name: Auto-Merge PR
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          gh pr review "$PR_URL" --approve --body "AI Audit Passed: ${{ steps.audit.outputs.decision }}"
+          gh pr merge "$PR_URL" --squash --auto
+
