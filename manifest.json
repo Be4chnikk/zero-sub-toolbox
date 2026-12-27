@@ -1,5 +1,10 @@
 [
   {
+    "slug": "jwt-debugger-decoder",
+    "title": "JWT Debugger & Secret Inspector",
+    "description": "Decode, inspect, verify signatures, and debug JSON Web Tokens locally in your browser with zero server calls."
+  },
+  {
     "slug": "webhook-signature-studio",
     "title": "Webhook Signature Studio & HMAC Verifier",
     "description": "Inspect, debug, and craft cryptographic webhook HMAC signatures (Stripe, GitHub, Shopify, Slack & Custom) completely offline using the WebCrypto API."
