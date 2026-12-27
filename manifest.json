@@ -1,8 +1,12 @@
 [
   {
+    "slug": "curl-to-code-converter",
+    "title": "cURL to Multi-Language Code Converter & API Architect",
+    "description": "Parse raw cURL commands into production-grade JavaScript Fetch, Axios, Python Requests, Go, and Rust. Features automatic sensitive token redaction and URL parameter inspection."
+  },
+  {
     "slug": "json-formatter",
     "title": "Local JSON/YAML Validator",
     "description": "Instant client-side JSON validation, formatting, and minification. Zero server uploads."
   }
 ]
-

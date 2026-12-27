@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>cURL to Code Converter & API Architect</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    textarea::-webkit-scrollbar, pre::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb, pre::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 4px;
+    }
+    textarea::-webkit-scrollbar-thumb:hover, pre::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-900 bg-zinc-950/80 backdrop-blur sticky top-0 z-50 px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:underline">← Back to Toolbox</a>
+      <div class="h-4 w-px bg-zinc-800"></div>
+      <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">100% Local Sandbox</span>
+    </div>
+    <div class="text-xs text-zinc-500 font-mono">Zero network transmission</div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-6">
+    <!-- Title & Action Bar -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <span class="text-emerald-400 font-mono">&gt;</span> cURL Code Converter & Request Inspector
+        </h1>
+        <p class="text-sm text-zinc-400 mt-1">Convert bash cURL commands into production-ready client code with secret scrubbing.</p>
+      </div>
+      <!-- Preset Quickloads -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs text-zinc-500 mr-1">Presets:</span>
+        <button type="button" onclick="loadPreset('jsonPost')" class="text-xs bg-zinc-900 hover:bg-zinc-800 text-zinc-300 px-2.5 py-1.5 rounded border border-zinc-800 transition">JSON POST</button>
+        <button type="button" onclick="loadPreset('bearerAuth')" class="text-xs bg-zinc-900 hover:bg-zinc-800 text-zinc-300 px-2.5 py-1.5 rounded border border-zinc-800 transition">Auth Bearer</button>
+        <button type="button" onclick="loadPreset('graphql')" class="text-xs bg-zinc-900 hover:bg-zinc-800 text-zinc-300 px-2.5 py-1.5 rounded border border-zinc-800 transition">GraphQL</button>
+      </div>
+    </div>
+
+    <!-- Main Grid Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+      <!-- Left Pane: Input & Parsed Details -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-4 flex flex-col gap-3 shadow-lg flex-1">
+          <div class="flex items-center justify-between">
+            <label for="curlInput" class="text-xs font-semibold text-zinc-300 tracking-wider uppercase">cURL Input</label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearInput()" class="text-xs text-zinc-500 hover:text-zinc-300 transition">Clear</button>
+              <button type="button" onclick="pasteClipboard()" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium transition">Paste</button>
+            </div>
+          </div>
+          <textarea id="curlInput" spellcheck="false" placeholder="curl https://api.github.com/repos/torvalds/linux \&#10;  -H 'Accept: application/vnd.github.v3+json' \&#10;  -H 'Authorization: Bearer ghp_secretToken123456789'" class="w-full h-48 sm:h-56 bg-zinc-950 font-mono text-xs text-zinc-200 border border-zinc-800 rounded-lg p-3 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 resize-y"></textarea>
+
+          <!-- Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-zinc-800/60">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="redactSecrets" checked class="w-3.5 h-3.5 rounded bg-zinc-950 border-zinc-700 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-0">
+              <span class="text-xs text-zinc-400">Redact Secrets (API keys/Tokens)</span>
+            </label>
+            <span id="parseStatus" class="text-xs text-emerald-400 font-mono hidden">✓ Valid Request</span>
+          </div>
+        </div>
+
+        <!-- Inspector Breakdown Accordion -->
+        <div class="bg-zinc-900/40 border border-zinc-800/60 rounded-xl p-4 flex flex-col gap-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center justify-between">
+            <span>Dissected Request</span>
+            <span id="parsedMethodBadge" class="text-[11px] px-2 py-0.5 rounded font-mono font-bold bg-zinc-800 text-zinc-300">GET</span>
+          </h3>
+          <div class="space-y-2 text-xs font-mono">
+            <div>
+              <span class="text-zinc-500 block text-[11px]">Target URL:</span>
+              <div id="parsedUrl" class="text-zinc-200 break-all bg-zinc-950/70 p-2 rounded border border-zinc-800/60 min-h-[28px]">-</div>
+            </div>
+            <div>
+              <span class="text-zinc-500 block text-[11px]">Headers (<span id="headerCount">0</span>):</span>
+              <div id="parsedHeaders" class="space-y-1 max-h-32 overflow-y-auto pr-1 bg-zinc-950/70 p-2 rounded border border-zinc-800/60 text-zinc-300 min-h-[28px]">-</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Code Output -->
+      <div class="lg:col-span-7 flex flex-col gap-3">
+        <!-- Language Tabs -->
+        <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-2.5 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+          <div class="flex flex-wrap gap-1" id="langTabs">
+            <button type="button" onclick="selectLang('fetch')" data-lang="fetch" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition">JS Fetch</button>
+            <button type="button" onclick="selectLang('axios')" data-lang="axios" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition">JS Axios</button>
+            <button type="button" onclick="selectLang('python')" data-lang="python" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition">Python (Requests)</button>
+            <button type="button" onclick="selectLang('go')" data-lang="go" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition">Go net/http</button>
+            <button type="button" onclick="selectLang('rust')" data-lang="rust" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition">Rust Reqwest</button>
+            <button type="button" onclick="selectLang('php')" data-lang="php" class="lang-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition">PHP cURL</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="copyBtn" onclick="copyCode()" class="flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-200 border border-zinc-700 px-3 py-1.5 rounded-lg text-xs font-medium transition shadow">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+              <span id="copyText">Copy Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Code Display -->
+        <div class="relative flex-1 bg-zinc-950 border border-zinc-800/90 rounded-xl overflow-hidden shadow-2xl flex flex-col min-h-[380px]">
+          <div class="bg-zinc-900/40 border-b border-zinc-800/50 px-4 py-2 flex items-center justify-between text-xs text-zinc-400">
+            <span id="activeLangLabel" class="font-mono font-medium text-emerald-400">JavaScript (Fetch API)</span>
+            <span class="text-[11px] text-zinc-500 font-mono">Ready to export</span>
+          </div>
+          <div class="relative flex-1 p-4 overflow-auto">
+            <pre id="codeOutput" class="font-mono text-xs leading-relaxed text-zinc-200 whitespace-pre"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let currentLang = 'fetch';
+    let parsedRequest = null;
+
+    const presets = {
+      jsonPost: `curl https://api.example.com/v1/orders \\
+  -X POST \\
+  -H 'Content-Type: application/json' \\
+  -H 'Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.t-ID' \\
+  -d '{"order_id": "ord_987654", "amount": 2500, "currency": "USD", "notify_customer": true}'`,
+      bearerAuth: `curl https://api.github.com/user/repos \\
+  -H 'Accept: application/vnd.github+json' \\
+  -H 'Authorization: Bearer ghp_998877665544332211aabbccddeeff' \\
+  -H 'X-GitHub-Api-Version: 2022-11-28'`,
+      graphql: `curl https://api.spacex.land/graphql/ \\
+  -X POST \\
+  -H 'Content-Type: application/json' \\
+  -d '{"query": "query { launchesPast(limit: 3) { mission_name launch_date_utc rocket { rocket_name } } }"}'`
+    };
+
+    function tokenize(rawCurl) {
+      const tokens = [];
+      let curr = '';
+      let quote = null;
+      let escape = false;
+
+      const cleaned = rawCurl.replace(/\\\r?\n/g, ' ');
+
+      for (let i = 0; i < cleaned.length; i++) {
+        const char = cleaned[i];
+
+        if (escape) {
+          curr += char;
+          escape = false;
+          continue;
+        }
+
+        if (char === '\\' && quote !== "'") {
+          escape = true;
+          continue;
+        }
+
+        if (quote) {
+          if (char === quote) {
+            quote = null;
+          } else {
+            curr += char;
+          }
+        } else {
+          if (char === '"' || char === "'") {
+            quote = char;
+          } else if (/\s/.test(char)) {
+            if (curr.length > 0) {
+              tokens.push(curr);
+              curr = '';
+            }
+          } else {
+            curr += char;
+          }
+        }
+      }
+      if (curr.length > 0) tokens.push(curr);
+      return tokens;
+    }
+
+    function parseCurl(str) {
+      const trimmed = str.trim();
+      if (!trimmed.startsWith('curl')) {
+        return null;
+      }
+
+      const tokens = tokenize(trimmed);
+      tokens.shift(); // Remove 'curl'
+
+      let method = 'GET';
+      let url = '';
+      const headers = {};
+      let body = '';
+      let explicitMethod = false;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const token = tokens[i];
+
+        if (token === '-X' || token === '--request') {
+          method = tokens[++i]?.toUpperCase() || 'GET';
+          explicitMethod = true;
+        } else if (token === '-H' || token === '--header') {
+          const headerStr = tokens[++i] || '';
+          const colonIdx = headerStr.indexOf(':');
+          if (colonIdx > -1) {
+            const key = headerStr.substring(0, colonIdx).trim();
+            const val = headerStr.substring(colonIdx + 1).trim();
+            headers[key] = val;
+          }
+        } else if (token === '-d' || token === '--data' || token === '--data-raw' || token === '--data-binary') {
+          const dataVal = tokens[++i] || '';
+          body = body ? body + '&' + dataVal : dataVal;
+          if (!explicitMethod) method = 'POST';
+        } else if (token === '-u' || token === '--user') {
+          const creds = tokens[++i] || '';
+          headers['Authorization'] = 'Basic ' + btoa(creds);
+        } else if (!token.startsWith('-') && !url) {
+          url = token;
+        }
+      }
+
+      if (!url) return null;
+
+      // Basic auto-formatting of body if JSON
+      let parsedBodyJson = null;
+      try {
+        parsedBodyJson = JSON.parse(body);
+      } catch (e) {
+        parsedBodyJson = null;
+      }
+
+      return {
+        method,
+        url,
+        headers,
+        body,
+        isJson: !!parsedBodyJson,
+        parsedJson: parsedBodyJson
+      };
+    }
+
+    function redactToken(val, key) {
+      if (!val) return val;
+      const lowerKey = key.toLowerCase();
+      if (lowerKey === 'authorization') {
+        if (val.startsWith('Bearer ')) return 'Bearer [REDACTED_SECRET_TOKEN]';
+        if (val.startsWith('Basic ')) return 'Basic [REDACTED_SECRET_KEY]';
+        return '[REDACTED_AUTH]';
+      }
+      if (lowerKey.includes('api-key') || lowerKey.includes('token') || lowerKey.includes('secret') || lowerKey.includes('cookie')) {
+        return '[REDACTED_SECRET]';
+      }
+      return val;
+    }
+
+    function buildGeneratorData(req, shouldRedact) {
+      const headers = {};
+      for (const [k, v] of Object.entries(req.headers)) {
+        headers[k] = shouldRedact ? redactToken(v, k) : v;
+      }
+      return { ...req, headers };
+    }
+
+    // Code Generators
+    const generators = {
+      fetch: (req) => {
+        const options = { method: req.method };
+        if (Object.keys(req.headers).length > 0) options.headers = req.headers;
+        if (req.body && req.method !== 'GET' && req.method !== 'HEAD') {
+          options.body = req.isJson ? JSON.stringify(req.parsedJson, null, 2) : req.body;
+        }
+
+        return `// JavaScript (Native Fetch API)
+async function sendRequest() {
+  const url = ${JSON.stringify(req.url)};
+  const options = {
+    method: '${req.method}',
+    headers: ${JSON.stringify(req.headers, null, 6).replace(/\n/g, '\n    ')}${req.body && req.method !== 'GET' ? `,
+    body: ${req.isJson ? `JSON.stringify(${JSON.stringify(req.parsedJson, null, 6).replace(/\n/g, '\n      ')})` : JSON.stringify(req.body)}` : ''}
+  };
+
+  try {
+    const response = await fetch(url, options);
+    const data = await response.json();
+    console.log('Success:', data);
+    return data;
+  } catch (error) {
+    console.error('Request failed:', error);
+    throw error;
+  }
+}
+
+sendRequest();`;
+      },
+
+      axios: (req) => {
+        const config = {
+          method: req.method.toLowerCase(),
+          url: req.url,
+          headers: req.headers
+        };
+        if (req.body && req.method !== 'GET' && req.method !== 'HEAD') {
+          config.data = req.isJson ? req.parsedJson : req.body;
+        }
+
+        return `// JavaScript (Axios Client)
+import axios from 'axios';
+
+const config = {
+  method: '${req.method.toLowerCase()}',
+  url: ${JSON.stringify(req.url)},
+  headers: ${JSON.stringify(req.headers, null, 4).replace(/\n/g, '\n  ')}${req.body && req.method !== 'GET' ? `,
+  data: ${req.isJson ? JSON.stringify(req.parsedJson, null, 4).replace(/\n/g, '\n  ') : JSON.stringify(req.body)}` : ''}
+};
+
+axios(config)
+  .then((response) => {
+    console.log(JSON.stringify(response.data, null, 2));
+  })
+  .catch((error) => {
+    console.error('Axios error:', error.response?.data || error.message);
+  });`;
+      },
+
+      python: (req) => {
+        let py = `import requests\nimport json\n\nurl = ${JSON.stringify(req.url)}\n`;
+        
+        const headersStr = Object.keys(req.headers).length > 0 
+          ? `headers = ${JSON.stringify(req.headers, null, 4)}\n\n` 
+          : 'headers = {}\n\n';
+        py += headersStr;
+
+        if (req.body && req.method !== 'GET') {
+          if (req.isJson) {
+            py += `payload = ${JSON.stringify(req.parsedJson, null, 4)}\n\n`;
+            py += `response = requests.${req.method.toLowerCase()}(url, headers=headers, json=payload)\n`;
+          } else {
+            py += `payload = ${JSON.stringify(req.body)}\n\n`;
+            py += `response = requests.${req.method.toLowerCase()}(url, headers=headers, data=payload)\n`;
+          }
+        } else {
+          py += `response = requests.${req.method.toLowerCase()}(url, headers=headers)\n`;
+        }
+
+        py += `\nprint(f"Status: {response.status_code}")\nprint(response.text)`;
+        return py;
+      },
+
+      go: (req) => {
+        const hasBody = req.body && req.method !== 'GET';
+        const bodyReader = hasBody 
+          ? (req.isJson ? `bytes.NewBuffer([]byte(${JSON.stringify(JSON.stringify(req.parsedJson))}))` : `strings.NewReader(${JSON.stringify(req.body)})`)
+          : `nil`;
+
+        let goCode = `package main\n\nimport (\n\t"fmt"\n\t"io"\n\t"net/http"\n`;
+        if (hasBody) {
+          goCode += req.isJson ? `\t"bytes"\n` : `\t"strings"\n`;
+        }
+        goCode += `)\n\nfunc main() {\n`;
+        goCode += `\tclient := &http.Client{}\n`;
+        goCode += `\treq, err := http.NewRequest("${req.method}", ${JSON.stringify(req.url)}, ${bodyReader})\n`;
+        goCode += `\tif err != nil {\n\t\tpanic(err)\n\t}\n\n`;
+
+        for (const [key, val] of Object.entries(req.headers)) {
+          goCode += `\treq.Header.Set(${JSON.stringify(key)}, ${JSON.stringify(val)})\n`;
+        }
+
+        goCode += `\n\tresp, err := client.Do(req)\n`;
+        goCode += `\tif err != nil {\n\t\tpanic(err)\n\t}\n`;
+        goCode += `\tdefer resp.Body.Close()\n\n`;
+        goCode += `\tbodyText, err := io.ReadAll(resp.Body)\n`;
+        goCode += `\tif err != nil {\n\t\tpanic(err)\n\t}\n`;
+        goCode += `\tfmt.Printf("%s\\n", bodyText)\n}`; 
+        return goCode;
+      },
+
+      rust: (req) => {
+        let rust = `// Cargo.toml: reqwest = { version = "0.11", features = ["json"] }, tokio = { version = "1", features = ["full"] }\n`;
+        rust += `use reqwest::header::{HeaderMap, HeaderName, HeaderValue};\n\n#[tokio::main]\nasync fn main() -> Result<(), Box<dyn std::error::Error>> {\n`;
+        rust += `    let client = reqwest::Client::new();\n`;
+        rust += `    let mut headers = HeaderMap::new();\n`;
+
+        for (const [k, v] of Object.entries(req.headers)) {
+          rust += `    headers.insert(${JSON.stringify(k)}.parse::<HeaderName>()?, ${JSON.stringify(v)}.parse::<HeaderValue>()?);\n`;
+        }
+
+        rust += `\n    let res = client.${req.method.toLowerCase()}(${JSON.stringify(req.url)})\n`;
+        rust += `        .headers(headers)\n`;
+
+        if (req.body && req.method !== 'GET') {
+          if (req.isJson) {
+            rust += `        .body(${JSON.stringify(JSON.stringify(req.parsedJson))})\n`;
+          } else {
+            rust += `        .body(${JSON.stringify(req.body)})\n`;
+          }
+        }
+
+        rust += `        .send()\n        .await?;\n\n`;
+        rust += `    let body = res.text().await?;\n    println!("{}", body);\n    Ok(())\n}`;
+        return rust;
+      },
+
+      php: (req) => {
+        let php = `<?php\n\n$curl = curl_init();\n\n`;
+        php += `$headers = [\n`;
+        for (const [k, v] of Object.entries(req.headers)) {
+          php += `    '${k}: ${v.replace(/'/g, "\\'")}',\n`;
+        }
+        php += `];\n\n`;
+        php += `curl_setopt_array($curl, [\n`;
+        php += `    CURLOPT_URL => ${JSON.stringify(req.url)},\n`;
+        php += `    CURLOPT_RETURNTRANSFER => true,\n`;
+        php += `    CURLOPT_CUSTOMREQUEST => '${req.method}',\n`;
+        php += `    CURLOPT_HTTPHEADER => $headers,\n`;
+
+        if (req.body && req.method !== 'GET') {
+          php += `    CURLOPT_POSTFIELDS => ${JSON.stringify(req.body)},\n`;
+        }
+        php += `]);\n\n$response = curl_exec($curl);\n`;
+        php += `$err = curl_error($curl);\ncurl_close($curl);\n\n`;
+        php += `if ($err) {\n    echo "cURL Error: " . $err;\n} else {\n    echo $response;\n}`;
+        return php;
+      }
+    };
+
+    const langLabels = {
+      fetch: 'JavaScript (Fetch API)',
+      axios: 'JavaScript (Axios)',
+      python: 'Python (Requests)',
+      go: 'Go (net/http)',
+      rust: 'Rust (reqwest)',
+      php: 'PHP (cURL)'
+    };
+
+    function updateUI() {
+      const curlInput = document.getElementById('curlInput').value;
+      const shouldRedact = document.getElementById('redactSecrets').checked;
+      const statusEl = document.getElementById('parseStatus');
+      const outputEl = document.getElementById('codeOutput');
+      const urlEl = document.getElementById('parsedUrl');
+      const headersEl = document.getElementById('parsedHeaders');
+      const methodBadge = document.getElementById('parsedMethodBadge');
+      const headerCount = document.getElementById('headerCount');
+
+      if (!curlInput.trim()) {
+        statusEl.classList.add('hidden');
+        urlEl.textContent = '-';
+        headersEl.innerHTML = '<span class="text-zinc-600">None</span>';
+        headerCount.textContent = '0';
+        methodBadge.textContent = 'GET';
+        methodBadge.className = 'text-[11px] px-2 py-0.5 rounded font-mono font-bold bg-zinc-800 text-zinc-300';
+        outputEl.textContent = '// Enter a cURL command to generate code.';
+        return;
+      }
+
+      const parsed = parseCurl(curlInput);
+      if (!parsed) {
+        statusEl.textContent = '⚠ Invalid or incomplete cURL';
+        statusEl.className = 'text-xs text-amber-400 font-mono';
+        statusEl.classList.remove('hidden');
+        outputEl.textContent = '// Unable to parse cURL command. Check syntax.';
+        return;
+      }
+
+      statusEl.textContent = '✓ Valid Request';
+      statusEl.className = 'text-xs text-emerald-400 font-mono';
+      statusEl.classList.remove('hidden');
+
+      parsedRequest = parsed;
+      const activeReq = buildGeneratorData(parsed, shouldRedact);
+
+      // Update Dissected Details
+      urlEl.textContent = activeReq.url;
+      methodBadge.textContent = activeReq.method;
+      
+      const badgeColors = {
+        GET: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20',
+        POST: 'bg-blue-500/10 text-blue-400 border border-blue-500/20',
+        PUT: 'bg-amber-500/10 text-amber-400 border border-amber-500/20',
+        DELETE: 'bg-rose-500/10 text-rose-400 border border-rose-500/20',
+        PATCH: 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+      };
+      methodBadge.className = `text-[11px] px-2 py-0.5 rounded font-mono font-bold ${badgeColors[activeReq.method] || 'bg-zinc-800 text-zinc-300'}`;
+
+      const headerEntries = Object.entries(activeReq.headers);
+      headerCount.textContent = headerEntries.length;
+      if (headerEntries.length === 0) {
+        headersEl.innerHTML = '<span class="text-zinc-600">None</span>';
+      } else {
+        headersEl.innerHTML = headerEntries.map(([k, v]) => `
+          <div class="flex justify-between items-baseline gap-2">
+            <span class="text-zinc-400 font-semibold">${escapeHtml(k)}:</span>
+            <span class="text-zinc-300 truncate">${escapeHtml(v)}</span>
+          </div>
+        `).join('');
+      }
+
+      // Generate Code
+      const genFn = generators[currentLang] || generators.fetch;
+      outputEl.textContent = genFn(activeReq);
+    }
+
+    function selectLang(lang) {
+      currentLang = lang;
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        if (btn.dataset.lang === lang) {
+          btn.className = 'lang-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 transition';
+        } else {
+          btn.className = 'lang-btn px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 transition';
+        }
+      });
+      document.getElementById('activeLangLabel').textContent = langLabels[lang];
+      updateUI();
+    }
+
+    function copyCode() {
+      const code = document.getElementById('codeOutput').textContent;
+      if (!code) return;
+      navigator.clipboard.writeText(code).then(() => {
+        const copyText = document.getElementById('copyText');
+        copyText.textContent = 'Copied!';
+        setTimeout(() => {
+          copyText.textContent = 'Copy Code';
+        }, 1800);
+      });
+    }
+
+    function clearInput() {
+      document.getElementById('curlInput').value = '';
+      updateUI();
+    }
+
+    async function pasteClipboard() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('curlInput').value = text;
+        updateUI();
+      } catch (err) {
+        console.error('Clipboard access denied:', err);
+      }
+    }
+
+    function loadPreset(key) {
+      if (presets[key]) {
+        document.getElementById('curlInput').value = presets[key];
+        updateUI();
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.getElementById('curlInput').addEventListener('input', updateUI);
+    document.getElementById('redactSecrets').addEventListener('change', updateUI);
+
+    // Initial setup with default preset
+    loadPreset('jsonPost');
+  </script>
+</body>
+</html>
