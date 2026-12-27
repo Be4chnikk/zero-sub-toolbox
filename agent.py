@@ -55,7 +55,7 @@ def main():
     existing = [f"{t['slug']}: {t['title']}" for t in manifest]
     trends = fetch_trends()
 
-    tailwind_tag = '<script src="https://tailwindcss.com"></script>'
+    tailwind_tag = '<script src="https://cdn.tailwindcss.com"></script>'
 
     prompt = f"""
     You are a principal frontend engineer. Build 1 brand-new, unique, high-utility client-side micro-tool that replaces paid SaaS utilities. Everything must run 100% locally in the browser using vanilla JS + Tailwind CSS CDN (zero backend, zero external API keys required).
