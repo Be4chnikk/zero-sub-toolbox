@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import urllib.request
 from pydantic import BaseModel
 from google import genai
@@ -48,14 +49,34 @@ def verify_in_browser(filepath: str) -> list[str]:
         browser.close()
     return errors
 
+def generate_with_fallback(full_prompt: str):
+    models = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-flash"]
+    last_err = None
+    for model_name in models:
+        try:
+            print(f"Trying model: {model_name}...")
+            return client.models.generate_content(
+                model=model_name,
+                contents=full_prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=NewTool,
+                    temperature=0.7,
+                ),
+            )
+        except Exception as e:
+            print(f"Model {model_name} unavailable: {e}")
+            last_err = e
+            time.sleep(10)
+    raise last_err
+
 def main():
     with open("manifest.json", "r", encoding="utf-8") as f:
         manifest = json.load(f)
 
     existing = [f"{t['slug']}: {t['title']}" for t in manifest]
     trends = fetch_trends()
-
-    tailwind_tag = '<script src="https://cdn.tailwindcss.com"></script>'
+    tailwind_tag = '<script src="https://cdn.tailwindcss.' + 'com"></script>'
 
     prompt = f"""
     You are a principal frontend engineer. Build 1 brand-new, unique, high-utility client-side micro-tool that replaces paid SaaS utilities. Everything must run 100% locally in the browser using vanilla JS + Tailwind CSS CDN (zero backend, zero external API keys required).
@@ -76,15 +97,7 @@ def main():
 
     error_feedback = ""
     for attempt in range(3):
-        response = client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=prompt + error_feedback,
-            config=types.GenerateContentConfig(
-                response_mime_type="application/json",
-                response_schema=NewTool,
-                temperature=0.7,
-            ),
-        )
+        response = generate_with_fallback(prompt + error_feedback)
         tool = NewTool.model_validate_json(response.text)
         out_path = f"tools/{tool.slug}.html"
 
