@@ -50,7 +50,7 @@ def verify_in_browser(filepath: str) -> list[str]:
     return errors
 
 def generate_with_fallback(full_prompt: str):
-    models = ["gemini-3.8-flash", "gemini-3.8-flash-lite", "gemini-2.5-flash"]
+    models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"]
     last_err = None
     for model_name in models:
         try:
