@@ -1,0 +1,112 @@
+import os
+import json
+import urllib.request
+from pydantic import BaseModel
+from google import genai
+from google.genai import types
+from playwright.sync_api import sync_playwright
+
+
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"].strip())
+
+class NewTool(BaseModel):
+    slug: str
+    title: str
+    description: str
+    html_code: str
+
+def fetch_trends() -> str:
+    topics = []
+    headers = {"User-Agent": "Mozilla/5.0 (ZeroSubAutonomousAgent/1.0)"}
+    urls = [
+        "https://algolia.com",
+        "https://reddit.com",
+        "https://reddit.com"
+    ]
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode())
+                if "hits" in data:
+                    topics.extend(h.get("title", "") for h in data["hits"])
+                elif "data" in data:
+                    topics.extend(c["data"].get("title", "") for c in data["data"]["children"])
+        except Exception:
+            continue
+    return "\n".join(f"- {t}" for t in topics if t)
+
+def verify_in_browser(filepath: str) -> list[str]:
+    errors = []
+    abs_path = "file://" + os.path.abspath(filepath)
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.on("pageerror", lambda err: errors.append(str(err)))
+        page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
+        page.goto(abs_path, wait_until="networkidle")
+        page.wait_for_timeout(1000)
+        browser.close()
+    return errors
+
+def main():
+    with open("manifest.json", "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+
+    existing = [f"{t['slug']}: {t['title']}" for t in manifest]
+    trends = fetch_trends()
+
+    prompt = f"""
+    You are a principal frontend engineer. Build 1 brand-new, unique, high-utility client-side micro-tool that replaces paid SaaS utilities. Everything must run 100% locally in the browser using vanilla JS + Tailwind CSS CDN (zero backend, zero external API keys required).
+    
+    Live community discussions and tech trends right now:
+    {trends}
+
+    Existing tools in the catalog (DO NOT DUPLICATE):
+    {existing}
+
+    Strict requirements:
+    1. All UI text, labels, placeholders, and descriptions must be in clean English.
+    2. Top navigation link: <a href="../index.html" class="text-sm text-emerald-400 hover:underline">← Back to Toolbox</a>
+    3. Dark minimalist theme (bg-zinc-950 text-zinc-100), include <script src="https://tailwindcss.com"></script>.
+    4. Complete, production-ready single HTML file with zero placeholders or TODOs.
+    5. Kebab-case slug (e.g., `exif-metadata-scrubber`, `cron-expression-builder`).
+    """
+
+    error_feedback = ""
+    for attempt in range(3):
+        response = client.models.generate_content(
+            model="gemini-2.5-pro",
+            contents=prompt + error_feedback,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=NewTool,
+                temperature=0.7,
+            ),
+        )
+        tool = NewTool.model_validate_json(response.text)
+        out_path = f"tools/{tool.slug}.html"
+
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(tool.html_code)
+
+        browser_errors = verify_in_browser(out_path)
+        if not browser_errors:
+            manifest.insert(0, {
+                "slug": tool.slug,
+                "title": tool.title,
+                "description": tool.description
+            })
+            with open("manifest.json", "w", encoding="utf-8") as f:
+                json.dump(manifest, f, ensure_ascii=False, indent=2)
+            print(f"Successfully generated: {tool.title}")
+            return
+
+        os.remove(out_path)
+        error_feedback = f"\nPrevious attempt threw browser console errors: {browser_errors}. Fix them completely."
+
+    raise RuntimeError("Failed to generate error-free tool after 3 attempts.")
+
+if __name__ == "__main__":
+    main()
+
