@@ -1,5 +1,10 @@
 [
   {
+    "slug": "svg-path-optimizer",
+    "title": "SVG Path Optimizer & Visualizer",
+    "description": "Optimize, simplify, round, and visualize SVG path strings entirely in your browser with zero server uploads. Free developer tool for path compression."
+  },
+  {
     "slug": "css-cubic-bezier-architect",
     "title": "CSS Cubic Bezier Architect & Transition Playground",
     "description": "Design, test, and generate custom CSS cubic-bezier timing functions, keyframe transitions, and spring physics effects with an interactive visual curve editor."
