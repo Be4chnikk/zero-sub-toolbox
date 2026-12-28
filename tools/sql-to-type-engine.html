@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL to Type, Zod & Mock Data Engine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#1f1f23',
+              950: '#09090b',
+            }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    textarea, pre { tab-size: 2; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800 bg-zinc-950/70 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <a href="../index.html" class="text-sm text-emerald-400 hover:underline flex items-center gap-1.5 transition-colors font-medium">
+          &larr; Back to Toolbox
+        </a>
+        <span class="text-zinc-600">|</span>
+        <span class="text-xs uppercase tracking-widest font-semibold px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">Offline First</span>
+      </div>
+      <div class="flex items-center space-x-3 text-xs text-zinc-400">
+        <span class="inline-flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          100% Client-Side Compiler
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-6">
+    <!-- Title & Controls bar -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/80 pb-5">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+          <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3m-16 5c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3" />
+          </svg>
+          SQL to Multi-Language Schema &amp; Mock Engine
+        </h1>
+        <p class="text-sm text-zinc-400 mt-1">
+          Convert SQL DDL tables into TypeScript, Zod, Pydantic, Go, Rust, and synthetically generated JSON mock rows.
+        </p>
+      </div>
+
+      <!-- Preset Quick Loaders -->
+      <div class="flex items-center flex-wrap gap-2 text-xs">
+        <span class="text-zinc-400 font-medium">Load Preset:</span>
+        <button type="button" onclick="loadPreset('saas')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">SaaS Billing</button>
+        <button type="button" onclick="loadPreset('ecommerce')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">E-Commerce</button>
+        <button type="button" onclick="loadPreset('social')" class="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">Social Network</button>
+        <button type="button" onclick="clearInput()" class="px-2.5 py-1 rounded bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 transition">Clear</button>
+      </div>
+    </div>
+
+    <!-- Options Bar -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3 bg-zinc-900/90 p-3 rounded-lg border border-zinc-800 text-xs">
+      <div>
+        <label class="block text-zinc-400 font-medium mb-1">Field Casing</label>
+        <select id="opt-casing" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-200 rounded px-2 py-1.5 focus:border-emerald-500 focus:outline-none">
+          <option value="preserve">Preserve SQL Casing</option>
+          <option value="camel">camelCase</option>
+          <option value="snake">snake_case</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 font-medium mb-1">Type Nullability</label>
+        <select id="opt-nullability" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-200 rounded px-2 py-1.5 focus:border-emerald-500 focus:outline-none">
+          <option value="null">T | null (Union)</option>
+          <option value="optional">T? (Optional)</option>
+          <option value="strict">Strict Non-Null</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 font-medium mb-1">TS Export Style</label>
+        <select id="opt-ts-style" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-200 rounded px-2 py-1.5 focus:border-emerald-500 focus:outline-none">
+          <option value="interface">export interface</option>
+          <option value="type">export type</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 font-medium mb-1">Zod Coercion</label>
+        <select id="opt-zod-coerce" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-200 rounded px-2 py-1.5 focus:border-emerald-500 focus:outline-none">
+          <option value="coerce">Coerce Dates (z.coerce.date)</option>
+          <option value="strict">Strict String / Date</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 font-medium mb-1">Mock Rows Count</label>
+        <select id="opt-mock-count" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-200 rounded px-2 py-1.5 focus:border-emerald-500 focus:outline-none">
+          <option value="2">2 Records</option>
+          <option value="5" selected>5 Records</option>
+          <option value="10">10 Records</option>
+          <option value="20">20 Records</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-zinc-400 font-medium mb-1">SQL Comments</label>
+        <select id="opt-comments" class="w-full bg-zinc-950 border border-zinc-700 text-zinc-200 rounded px-2 py-1.5 focus:border-emerald-500 focus:outline-none">
+          <option value="include">Include in Output</option>
+          <option value="omit">Omit Comments</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Main Workspace Splitter -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 items-stretch">
+      <!-- Input SQL Column -->
+      <div class="lg:col-span-5 flex flex-col bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden shadow-xl">
+        <div class="bg-zinc-850 px-4 py-2.5 border-b border-zinc-800 flex items-center justify-between">
+          <span class="text-xs font-semibold text-zinc-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            SQL DDL Input (PostgreSQL, MySQL, SQLite)
+          </span>
+          <div class="flex items-center gap-2 text-xs text-zinc-400">
+            <span id="sql-meta" class="font-mono">0 tables found</span>
+          </div>
+        </div>
+        <div class="relative flex-1 min-h-[360px] lg:min-h-0 flex flex-col">
+          <textarea
+            id="sql-input"
+            spellcheck="false"
+            placeholder="CREATE TABLE users (&#10;    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),&#10;    email VARCHAR(255) NOT NULL UNIQUE,&#10;    full_name TEXT NOT NULL,&#10;    is_active BOOLEAN DEFAULT true,&#10;    credits NUMERIC(10, 2) DEFAULT 0.00,&#10;    metadata JSONB,&#10;    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()&#10;);"
+            class="w-full flex-1 p-4 bg-zinc-950 font-mono text-xs text-zinc-200 resize-none focus:outline-none border-0 leading-relaxed"
+          ></textarea>
+          <div id="sql-error-banner" class="hidden px-4 py-2 bg-rose-950/70 border-t border-rose-800 text-rose-200 text-xs font-mono"></div>
+        </div>
+      </div>
+
+      <!-- Output Language Column -->
+      <div class="lg:col-span-7 flex flex-col bg-zinc-900 border border-zinc-800 rounded-lg overflow-hidden shadow-xl">
+        <!-- Output Tab Selector -->
+        <div class="bg-zinc-850 border-b border-zinc-800 flex items-center justify-between px-2 pt-2">
+          <div class="flex items-center space-x-1 overflow-x-auto text-xs font-medium pb-1.5 scrollbar-none" id="output-tabs">
+            <button type="button" onclick="switchTab('ts')" data-tab="ts" class="px-3 py-1.5 rounded-t-md font-mono transition text-emerald-400 border-b-2 border-emerald-400 bg-zinc-900">TypeScript</button>
+            <button type="button" onclick="switchTab('zod')" data-tab="zod" class="px-3 py-1.5 rounded-t-md font-mono transition text-zinc-400 hover:text-zinc-200">Zod Schema</button>
+            <button type="button" onclick="switchTab('pydantic')" data-tab="pydantic" class="px-3 py-1.5 rounded-t-md font-mono transition text-zinc-400 hover:text-zinc-200">Pydantic v2</button>
+            <button type="button" onclick="switchTab('go')" data-tab="go" class="px-3 py-1.5 rounded-t-md font-mono transition text-zinc-400 hover:text-zinc-200">Go Struct</button>
+            <button type="button" onclick="switchTab('rust')" data-tab="rust" class="px-3 py-1.5 rounded-t-md font-mono transition text-zinc-400 hover:text-zinc-200">Rust Serde</button>
+            <button type="button" onclick="switchTab('mock')" data-tab="mock" class="px-3 py-1.5 rounded-t-md font-mono transition text-zinc-400 hover:text-zinc-200 flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Mock JSON
+            </button>
+          </div>
+          <div class="flex items-center gap-2 pb-1.5 pr-2">
+            <button type="button" onclick="copyOutput()" id="copy-btn" class="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded border border-zinc-700 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              <span id="copy-btn-text">Copy Code</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Output Code Display -->
+        <div class="relative flex-1 min-h-[400px] flex flex-col bg-zinc-950">
+          <pre class="flex-1 p-4 text-xs font-mono text-zinc-200 overflow-auto whitespace-pre leading-relaxed" id="output-code">// Type definitions will appear here immediately as you type or paste SQL...</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Schema Summary / Stats Cards -->
+    <div id="schema-summary-panel" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+      <div class="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 flex flex-col gap-1">
+        <span class="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">Detected Entities</span>
+        <div class="text-zinc-100 font-mono text-sm" id="metric-table-count">0 Tables parsed</div>
+      </div>
+      <div class="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 flex flex-col gap-1">
+        <span class="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">Columns &amp; Types</span>
+        <div class="text-zinc-100 font-mono text-sm" id="metric-col-count">0 Columns detected</div>
+      </div>
+      <div class="p-3.5 rounded-lg bg-zinc-900 border border-zinc-800 flex flex-col gap-1">
+        <span class="text-zinc-400 uppercase tracking-wider font-semibold text-[10px]">Security / Privacy</span>
+        <div class="text-emerald-400 font-mono text-sm flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M2.166 4.999A11.954 11.954 0 0010 1.944 11.954 11.954 0 0017.834 5c.11.65.166 1.32.166 2.001 0 5.225-3.34 9.67-8 11.317C5.34 16.67 2 12.225 2 7c0-.682.057-1.35.166-2.001zm11.541 3.708a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+          </svg>
+          No network calls &bull; Runs in sandbox
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-800 text-center py-4 text-xs text-zinc-400">
+    Local Dev Tools Catalog &bull; Pure Client-Side JavaScript Utility
+  </footer>
+
+  <script>
+    // Preset Schemas
+    const PRESETS = {
+      saas: `CREATE TABLE organizations (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  slug VARCHAR(64) NOT NULL UNIQUE,\n  name VARCHAR(120) NOT NULL,\n  tier VARCHAR(32) DEFAULT 'starter',\n  is_active BOOLEAN DEFAULT true,\n  max_seats INTEGER NOT NULL DEFAULT 5,\n  billing_email VARCHAR(255) NOT NULL,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\nCREATE TABLE users (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  org_id UUID REFERENCES organizations(id),\n  email VARCHAR(255) NOT NULL UNIQUE,\n  full_name VARCHAR(100) NOT NULL,\n  role VARCHAR(50) DEFAULT 'member',\n  last_login_at TIMESTAMPTZ,\n  login_count INTEGER DEFAULT 0,\n  preferences JSONB,\n  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP\n);`,
+      ecommerce: `CREATE TABLE products (\n  id BIGSERIAL PRIMARY KEY,\n  sku VARCHAR(64) NOT NULL UNIQUE,\n  title VARCHAR(200) NOT NULL,\n  description TEXT,\n  price NUMERIC(12, 2) NOT NULL,\n  compare_at_price NUMERIC(12, 2),\n  stock_quantity INTEGER NOT NULL DEFAULT 0,\n  is_published BOOLEAN DEFAULT false,\n  category VARCHAR(80),\n  metadata JSONB,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);\n\nCREATE TABLE orders (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  order_number VARCHAR(32) NOT NULL UNIQUE,\n  customer_email VARCHAR(255) NOT NULL,\n  total_amount NUMERIC(12, 2) NOT NULL,\n  tax_amount NUMERIC(10, 2) DEFAULT 0.00,\n  shipping_country VARCHAR(2) NOT NULL,\n  status VARCHAR(40) DEFAULT 'pending',\n  fulfilled_at TIMESTAMP\n);`,
+      social: `CREATE TABLE user_profiles (\n  user_id UUID PRIMARY KEY,\n  handle VARCHAR(30) NOT NULL UNIQUE,\n  display_name VARCHAR(60) NOT NULL,\n  bio TEXT,\n  website_url VARCHAR(255),\n  follower_count INTEGER DEFAULT 0,\n  following_count INTEGER DEFAULT 0,\n  is_verified BOOLEAN DEFAULT false,\n  joined_date DATE NOT NULL\n);\n\nCREATE TABLE posts (\n  id BIGSERIAL PRIMARY KEY,\n  author_id UUID NOT NULL REFERENCES user_profiles(user_id),\n  content TEXT NOT NULL,\n  likes_count INTEGER DEFAULT 0,\n  reposts_count INTEGER DEFAULT 0,\n  is_pinned BOOLEAN DEFAULT false,\n  tags TEXT[],\n  published_at TIMESTAMPTZ NOT NULL DEFAULT NOW()\n);`
+    };
+
+    let currentTab = 'ts';
+    let parsedTables = [];
+
+    // Switch Tabs
+    function switchTab(tabId) {
+      currentTab = tabId;
+      const buttons = document.querySelectorAll('#output-tabs button');
+      buttons.forEach(btn => {
+        if (btn.getAttribute('data-tab') === tabId) {
+          btn.className = 'px-3 py-1.5 rounded-t-md font-mono transition text-emerald-400 border-b-2 border-emerald-400 bg-zinc-900 font-semibold';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-t-md font-mono transition text-zinc-400 hover:text-zinc-200';
+        }
+      });
+      renderOutput();
+    }
+
+    function loadPreset(key) {
+      if (PRESETS[key]) {
+        document.getElementById('sql-input').value = PRESETS[key];
+        processSQL();
+      }
+    }
+
+    function clearInput() {
+      document.getElementById('sql-input').value = '';
+      processSQL();
+    }
+
+    // Name converters
+    function toCamelCase(str) {
+      return str.replace(/([-_][a-z])/ig, ($1) => {
+        return $1.toUpperCase().replace('-', '').replace('_', '');
+      }).replace(/^[A-Z]/, c => c.toLowerCase());
+    }
+
+    function toPascalCase(str) {
+      const camel = toCamelCase(str);
+      return camel.charAt(0).toUpperCase() + camel.slice(1);
+    }
+
+    function toSnakeCase(str) {
+      return str.replace(/([a-z0-9]|(?=[A-Z]))([A-Z])/g, '$1_$2').toLowerCase();
+    }
+
+    function applyCasing(name, casingMode) {
+      if (casingMode === 'camel') return toCamelCase(name);
+      if (casingMode === 'snake') return toSnakeCase(name);
+      return name;
+    }
+
+    // Robust SQL DDL Lexer & Parser
+    function parseSQL(sqlText) {
+      const tables = [];
+      // Remove inline comments --
+      let cleaned = sqlText.replace(/--.*$/gm, '');
+      // Remove block comments /* ... */
+      cleaned = cleaned.replace(/\/\*[\s\S]*?\*\//g, '');
+
+      // Match CREATE TABLE [IF NOT EXISTS] tablename (...);
+      const tableRegex = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["`'\w]+\.)?["`'\w]+[\s\S]*?\((?:[\s\S]*?)\)(?:\s*;|\s*(?=CREATE\s+TABLE)|\s*$)/gi;
+      let match;
+
+      while ((match = tableRegex.exec(cleaned)) !== null) {
+        const tableStatement = match[0];
+        
+        // Extract Table Name
+        const nameMatch = tableStatement.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:["`']?(\w+)["`']?\.)?["`']?(\w+)["`']?/i);
+        if (!nameMatch) continue;
+        const rawTableName = nameMatch[2] || nameMatch[1];
+
+        // Extract Body between the first ( and the last )
+        const firstParen = tableStatement.indexOf('(');
+        const lastParen = tableStatement.lastIndexOf(')');
+        if (firstParen === -1 || lastParen === -1 || lastParen <= firstParen) continue;
+
+        const body = tableStatement.slice(firstParen + 1, lastParen);
+
+        // Split columns by comma, but respect parentheses inside types like NUMERIC(10,2) or CHECK(...)
+        const columnTokens = [];
+        let current = '';
+        let depth = 0;
+        let inQuote = false;
+        let quoteChar = '';
+
+        for (let i = 0; i < body.length; i++) {
+          const char = body[i];
+          if (inQuote) {
+            current += char;
+            if (char === quoteChar && body[i - 1] !== '\\') inQuote = false;
+            continue;
+          }
+          if (char === '"' || char === "'") {
+            inQuote = true;
+            quoteChar = char;
+            current += char;
+            continue;
+          }
+          if (char === '(') depth++;
+          if (char === ')') depth--;
+          
+          if (char === ',' && depth === 0) {
+            if (current.trim()) columnTokens.push(current.trim());
+            current = '';
+          } else {
+            current += char;
+          }
+        }
+        if (current.trim()) columnTokens.push(current.trim());
+
+        const columns = [];
+        const primaryKeyCols = new Set();
+
+        for (let token of columnTokens) {
+          const cleanToken = token.trim();
+          if (!cleanToken) continue;
+
+          // Check table-level PRIMARY KEY (col1, col2)
+          const pkMatch = cleanToken.match(/^(?:CONSTRAINT\s+["`'\w]+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)/i);
+          if (pkMatch) {
+            const pkCols = pkMatch[1].split(',').map(s => s.replace(/["`'\s]/g, ''));
+            pkCols.forEach(c => primaryKeyCols.add(c));
+            continue;
+          }
+
+          // Skip foreign keys, checks, unique constraints if separate clause
+          if (/^(?:CONSTRAINT|FOREIGN\s+KEY|UNIQUE|CHECK)\b/i.test(cleanToken)) {
+            continue;
+          }
+
+          // Parse Column Definition: [column_name] [data_type] [constraints...]
+          const colParts = cleanToken.match(/^["`']?([a-zA-Z0-9_]+)["`']?\s+([a-zA-Z0-9_\[\]]+(?:\s*\([^)]+\))?)(.*)$/i);
+          if (!colParts) continue;
+
+          const colName = colParts[1];
+          const rawType = colParts[2].trim();
+          const constraints = colParts[3] ? colParts[3].trim() : '';
+
+          const isInlinePK = /PRIMARY\s+KEY/i.test(constraints);
+          if (isInlinePK) primaryKeyCols.add(colName);
+
+          const isNotNull = /NOT\s+NULL/i.test(constraints) || isInlinePK;
+          const isArray = rawType.endsWith('[]') || /ARRAY/i.test(constraints);
+          const defaultValueMatch = constraints.match(/DEFAULT\s+([^,\s]+|'[^']*')/i);
+          const defaultValue = defaultValueMatch ? defaultValueMatch[1] : null;
+
+          columns.push({
+            name: colName,
+            rawType: rawType.toLowerCase(),
+            isNotNull: isNotNull,
+            isPrimaryKey: isInlinePK,
+            isArray: isArray,
+            defaultValue: defaultValue
+          });
+        }
+
+        // Update primary keys
+        columns.forEach(col => {
+          if (primaryKeyCols.has(col.name)) {
+            col.isPrimaryKey = true;
+            col.isNotNull = true;
+          }
+        });
+
+        if (columns.length > 0) {
+          tables.push({
+            tableName: rawTableName,
+            columns: columns
+          });
+        }
+      }
+
+      return tables;
+    }
+
+    // Type mapping dictionaries
+    function mapToTypeScript(rawType) {
+      const t = rawType.replace(/\(.*\)/, '').replace('\[\]', '').trim();
+      switch (t) {
+        case 'int':
+        case 'integer':
+        case 'smallint':
+        case 'bigint':
+        case 'serial':
+        case 'bigserial':
+        case 'decimal':
+        case 'numeric':
+        case 'real':
+        case 'float':
+        case 'float4':
+        case 'float8':
+        case 'double':
+        case 'double precision':
+          return 'number';
+        case 'boolean':
+        case 'bool':
+          return 'boolean';
+        case 'json':
+        case 'jsonb':
+          return 'Record<string, unknown>';
+        case 'date':
+        case 'time':
+        case 'timestamp':
+        case 'timestamptz':
+        case 'datetime':
+          return 'string'; // Usually ISO string in API DTOs
+        case 'uuid':
+        case 'text':
+        case 'varchar':
+        case 'char':
+        case 'character':
+        case 'citext':
+        case 'enum':
+          return 'string';
+        default:
+          return 'string';
+      }
+    }
+
+    function mapToZod(rawType, isNotNull, zodCoerce) {
+      const t = rawType.replace(/\(.*\)/, '').replace('\[\]', '').trim();
+      let schema = 'z.string()';
+
+      switch (t) {
+        case 'int':
+        case 'integer':
+        case 'smallint':
+        case 'serial':
+          schema = 'z.number().int()';
+          break;
+        case 'bigint':
+        case 'bigserial':
+          schema = 'z.number().int()';
+          break;
+        case 'decimal':
+        case 'numeric':
+        case 'real':
+        case 'float':
+        case 'float4':
+        case 'float8':
+        case 'double':
+        case 'double precision':
+          schema = 'z.number()';
+          break;
+        case 'boolean':
+        case 'bool':
+          schema = 'z.boolean()';
+          break;
+        case 'uuid':
+          schema = 'z.string().uuid()';
+          break;
+        case 'json':
+        case 'jsonb':
+          schema = 'z.record(z.unknown())';
+          break;
+        case 'timestamp':
+        case 'timestamptz':
+        case 'datetime':
+        case 'date':
+          schema = zodCoerce ? 'z.coerce.date()' : 'z.string().datetime({ offset: true })';
+          break;
+        default:
+          schema = 'z.string()';
+          break;
+      }
+
+      if (!isNotNull) {
+        schema += '.nullable().optional()';
+      }
+      return schema;
+    }
+
+    function mapToPydantic(rawType) {
+      const t = rawType.replace(/\(.*\)/, '').replace('\[\]', '').trim();
+      switch (t) {
+        case 'int':
+        case 'integer':
+        case 'smallint':
+        case 'bigint':
+        case 'serial':
+        case 'bigserial':
+          return 'int';
+        case 'decimal':
+        case 'numeric':
+          return 'Decimal';
+        case 'real':
+        case 'float':
+        case 'float4':
+        case 'float8':
+        case 'double':
+        case 'double precision':
+          return 'float';
+        case 'boolean':
+        case 'bool':
+          return 'bool';
+        case 'uuid':
+          return 'UUID';
+        case 'json':
+        case 'jsonb':
+          return 'dict[str, Any]';
+        case 'date':
+          return 'date';
+        case 'timestamp':
+        case 'timestamptz':
+        case 'datetime':
+          return 'datetime';
+        default:
+          return 'str';
+      }
+    }
+
+    function mapToGo(rawType) {
+      const t = rawType.replace(/\(.*\)/, '').replace('\[\]', '').trim();
+      switch (t) {
+        case 'int':
+        case 'integer':
+        case 'serial':
+          return 'int';
+        case 'smallint':
+          return 'int16';
+        case 'bigint':
+        case 'bigserial':
+          return 'int64';
+        case 'decimal':
+        case 'numeric':
+        case 'float':
+        case 'double':
+        case 'double precision':
+          return 'float64';
+        case 'boolean':
+        case 'bool':
+          return 'bool';
+        case 'date':
+        case 'timestamp':
+        case 'timestamptz':
+        case 'datetime':
+          return 'time.Time';
+        case 'json':
+        case 'jsonb':
+          return 'map[string]interface{}';
+        default:
+          return 'string';
+      }
+    }
+
+    function mapToRust(rawType) {
+      const t = rawType.replace(/\(.*\)/, '').replace('\[\]', '').trim();
+      switch (t) {
+        case 'int':
+        case 'integer':
+        case 'serial':
+          return 'i32';
+        case 'smallint':
+          return 'i16';
+        case 'bigint':
+        case 'bigserial':
+          return 'i64';
+        case 'float':
+        case 'real':
+          return 'f32';
+        case 'decimal':
+        case 'numeric':
+        case 'double':
+        case 'double precision':
+          return 'f64';
+        case 'boolean':
+        case 'bool':
+          return 'bool';
+        case 'date':
+        case 'timestamp':
+        case 'timestamptz':
+        case 'datetime':
+          return 'chrono::DateTime<chrono::Utc>';
+        case 'uuid':
+          return 'uuid::Uuid';
+        case 'json':
+        case 'jsonb':
+          return 'serde_json::Value';
+        default:
+          return 'String';
+      }
+    }
+
+    // Synthetic Mock Data Synthesizer
+    function generateMockValue(col, rowIndex) {
+      const name = col.name.toLowerCase();
+      const t = col.rawType.toLowerCase();
+
+      if (col.isPrimaryKey || name === 'id') {
+        if (t.includes('int') || t.includes('serial')) return rowIndex + 1;
+        return `00000000-0000-4000-8000-${String(rowIndex + 1).padStart(12, '0')}`;
+      }
+      if (name.includes('uuid')) return `f81d4fae-7dec-11d0-a765-00a0c91e6b${String(rowIndex + 1).padStart(2, '0')}`;
+      if (name.includes('email')) return `user${rowIndex + 1}@example.com`;
+      if (name.includes('title')) return `Sample Item #${rowIndex + 1}`;
+      if (name.includes('name') || name.includes('full_name')) return ['Alex Johnson', 'Sam Rivera', 'Taylor Chen', 'Jordan Smith', 'Morgan Lee'][rowIndex % 5];
+      if (name.includes('slug')) return `item-sample-${rowIndex + 1}`;
+      if (name.includes('sku')) return `SKU-${1000 + rowIndex}`;
+      if (name.includes('country')) return ['US', 'CA', 'GB', 'DE', 'JP'][rowIndex % 5];
+      if (name.includes('role')) return ['admin', 'member', 'owner', 'viewer'][rowIndex % 4];
+      if (name.includes('status')) return ['active', 'pending', 'completed', 'archived'][rowIndex % 4];
+      if (name.includes('price') || name.includes('amount')) return Number((19.99 * (rowIndex + 1)).toFixed(2));
+      if (name.includes('count') || name.includes('quantity') || name.includes('stock')) return (rowIndex + 1) * 7;
+      if (name.includes('is_') || name.includes('has_') || t.includes('bool')) return rowIndex % 2 === 0;
+      if (name.includes('date') || name.includes('_at')) {
+        const d = new Date();
+        d.setDate(d.getDate() - rowIndex);
+        return d.toISOString();
+      }
+      if (t.includes('json')) return { role: 'tester', step: rowIndex + 1, active: true };
+      if (col.isArray) return ['tag-alpha', 'tag-beta'];
+
+      return `${col.name}_val_${rowIndex + 1}`;
+    }
+
+    // Generators
+    function generateTypeScript(tables, casing, nullability, style) {
+      if (!tables.length) return '// No tables detected. Write or paste a CREATE TABLE statement.';
+      let out = '';
+
+      tables.forEach(tbl => {
+        const typeName = toPascalCase(tbl.tableName);
+        out += `${style} ${typeName} ${style === 'type' ? '= ' : ''}{\n`;
+
+        tbl.columns.forEach(col => {
+          const fieldName = applyCasing(col.name, casing);
+          let tsType = mapToTypeScript(col.rawType);
+          if (col.isArray) tsType += '[]';
+
+          let modifier = ': ';
+          if (nullability === 'optional' && !col.isNotNull) {
+            modifier = '?: ';
+          } else if (nullability === 'null' && !col.isNotNull) {
+            tsType += ' | null';
+          }
+
+          out += `  ${fieldName}${modifier}${tsType};\n`;
+        });
+
+        out += `}${style === 'type' ? ';' : ''}\n\n`;
+      });
+
+      return out.trim();
+    }
+
+    function generateZod(tables, casing, zodCoerce) {
+      if (!tables.length) return '// No tables detected.';
+      let out = 'import { z } from "zod";\n\n';
+
+      tables.forEach(tbl => {
+        const schemaName = toCamelCase(tbl.tableName) + 'Schema';
+        out += `export const ${schemaName} = z.object({\n`;
+
+        tbl.columns.forEach(col => {
+          const fieldName = applyCasing(col.name, casing);
+          let zodValidator = mapToZod(col.rawType, col.isNotNull, zodCoerce);
+          if (col.isArray) zodValidator = `z.array(${zodValidator})`;
+          out += `  ${fieldName}: ${zodValidator},\n`;
+        });
+
+        out += `});\n\n`;
+        const typeName = toPascalCase(tbl.tableName);
+        out += `export type ${typeName} = z.infer<typeof ${schemaName}>;\n\n`;
+      });
+
+      return out.trim();
+    }
+
+    function generatePydantic(tables, casing) {
+      if (!tables.length) return '# No tables detected.';
+      let out = 'from pydantic import BaseModel, Field\nfrom typing import Optional, Any\nfrom datetime import datetime, date\nfrom uuid import UUID\nfrom decimal import Decimal\n\n';
+
+      tables.forEach(tbl => {
+        const modelName = toPascalCase(tbl.tableName);
+        out += `class ${modelName}(BaseModel):\n`;
+
+        tbl.columns.forEach(col => {
+          const fieldName = applyCasing(col.name, casing === 'preserve' ? 'snake' : casing);
+          let pyType = mapToPydantic(col.rawType);
+          if (col.isArray) pyType = `list[${pyType}]`;
+
+          if (!col.isNotNull) {
+            out += `    ${fieldName}: Optional[${pyType}] = None\n`;
+          } else {
+            out += `    ${fieldName}: ${pyType}\n`;
+          }
+        });
+
+        out += `\n`;
+      });
+
+      return out.trim();
+    }
+
+    function generateGo(tables, casing) {
+      if (!tables.length) return '// No tables detected.';
+      let out = 'package models\n\nimport (\n\t"time"\n)\n\n';
+
+      tables.forEach(tbl => {
+        const structName = toPascalCase(tbl.tableName);
+        out += `type ${structName} struct {\n`;
+
+        tbl.columns.forEach(col => {
+          const goField = toPascalCase(col.name);
+          let goType = mapToGo(col.rawType);
+          if (col.isArray) goType = '[]' + goType;
+          if (!col.isNotNull) goType = '*' + goType;
+
+          const jsonTag = applyCasing(col.name, casing === 'preserve' ? 'snake' : casing);
+          out += `\t${goField.padEnd(16)} ${goType.padEnd(16)} \`json:"${jsonTag}" db:"${col.name}"\`\n`;
+        });
+
+        out += `}\n\n`;
+      });
+
+      return out.trim();
+    }
+
+    function generateRust(tables, casing) {
+      if (!tables.length) return '// No tables detected.';
+      let out = 'use serde::{Serialize, Deserialize};\n\n';
+
+      tables.forEach(tbl => {
+        const structName = toPascalCase(tbl.tableName);
+        out += `#[derive(Debug, Clone, Serialize, Deserialize)]\n`;
+        out += `pub struct ${structName} {\n`;
+
+        tbl.columns.forEach(col => {
+          const rustField = toSnakeCase(col.name);
+          let rustType = mapToRust(col.rawType);
+          if (col.isArray) rustType = `Vec<${rustType}>`;
+          if (!col.isNotNull) rustType = `Option<${rustType}>`;
+
+          const serdeRename = applyCasing(col.name, casing);
+          if (serdeRename !== rustField) {
+            out += `    #[serde(rename = "${serdeRename}")]\n`;
+          }
+          out += `    pub ${rustField}: ${rustType},\n`;
+        });
+
+        out += `}\n\n`;
+      });
+
+      return out.trim();
+    }
+
+    function generateMockJson(tables, casing, count) {
+      if (!tables.length) return '{}';
+      const result = {};
+
+      tables.forEach(tbl => {
+        const key = applyCasing(tbl.tableName, casing);
+        const rows = [];
+        for (let i = 0; i < count; i++) {
+          const row = {};
+          tbl.columns.forEach(col => {
+            const fieldKey = applyCasing(col.name, casing);
+            row[fieldKey] = generateMockValue(col, i);
+          });
+          rows.push(row);
+        }
+        result[key] = rows;
+      });
+
+      return JSON.stringify(result, null, 2);
+    }
+
+    // Main render router
+    function renderOutput() {
+      const casing = document.getElementById('opt-casing').value;
+      const nullability = document.getElementById('opt-nullability').value;
+      const tsStyle = document.getElementById('opt-ts-style').value;
+      const zodCoerce = document.getElementById('opt-zod-coerce').value === 'coerce';
+      const mockCount = parseInt(document.getElementById('opt-mock-count').value, 10) || 5;
+
+      const codeElem = document.getElementById('output-code');
+      let result = '';
+
+      if (parsedTables.length === 0) {
+        codeElem.textContent = '// Enter valid SQL "CREATE TABLE" definitions on the left panel.';
+        return;
+      }
+
+      switch (currentTab) {
+        case 'ts':
+          result = generateTypeScript(parsedTables, casing, nullability, tsStyle);
+          break;
+        case 'zod':
+          result = generateZod(parsedTables, casing, zodCoerce);
+          break;
+        case 'pydantic':
+          result = generatePydantic(parsedTables, casing);
+          break;
+        case 'go':
+          result = generateGo(parsedTables, casing);
+          break;
+        case 'rust':
+          result = generateRust(parsedTables, casing);
+          break;
+        case 'mock':
+          result = generateMockJson(parsedTables, casing, mockCount);
+          break;
+        default:
+          result = generateTypeScript(parsedTables, casing, nullability, tsStyle);
+      }
+
+      codeElem.textContent = result;
+    }
+
+    function processSQL() {
+      const val = document.getElementById('sql-input').value;
+      const errorBanner = document.getElementById('sql-error-banner');
+
+      try {
+        parsedTables = parseSQL(val);
+        errorBanner.classList.add('hidden');
+        errorBanner.textContent = '';
+      } catch (err) {
+        errorBanner.textContent = 'Parser Error: ' + err.message;
+        errorBanner.classList.remove('hidden');
+        parsedTables = [];
+      }
+
+      // Update Stats
+      const totalCols = parsedTables.reduce((acc, t) => acc + t.columns.length, 0);
+      document.getElementById('sql-meta').textContent = `${parsedTables.length} table${parsedTables.length === 1 ? '' : 's'} parsed`;
+      document.getElementById('metric-table-count').textContent = `${parsedTables.length} Entities`;
+      document.getElementById('metric-col-count').textContent = `${totalCols} Total Fields`;
+
+      renderOutput();
+    }
+
+    // Clipboard Copy Helper
+    function copyOutput() {
+      const codeElem = document.getElementById('output-code');
+      const copyBtnText = document.getElementById('copy-btn-text');
+      
+      navigator.clipboard.writeText(codeElem.textContent).then(() => {
+        copyBtnText.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtnText.textContent = 'Copy Code';
+        }, 1800);
+      }).catch(() => {
+        copyBtnText.textContent = 'Failed';
+        setTimeout(() => {
+          copyBtnText.textContent = 'Copy Code';
+        }, 1500);
+      });
+    }
+
+    // Event Listeners
+    document.getElementById('sql-input').addEventListener('input', processSQL);
+    ['opt-casing', 'opt-nullability', 'opt-ts-style', 'opt-zod-coerce', 'opt-mock-count', 'opt-comments'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderOutput);
+    });
+
+    // Initial Load
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPreset('saas');
+    });
+  </script>
+</body>
+</html>
