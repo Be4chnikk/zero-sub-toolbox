@@ -1,5 +1,10 @@
 [
   {
+    "slug": "css-cubic-bezier-architect",
+    "title": "CSS Cubic Bezier Architect & Transition Playground",
+    "description": "Design, test, and generate custom CSS cubic-bezier timing functions, keyframe transitions, and spring physics effects with an interactive visual curve editor."
+  },
+  {
     "slug": "regex-pattern-playground",
     "title": "Regex Pattern Playground & Real-Time Testbench",
     "description": "An advanced, client-side regular expression builder, tester, and snippet generator with real-time highlighting and match extraction."
