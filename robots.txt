@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://be4chnikk.github.io/zero-sub-toolbox/sitemap.xml
