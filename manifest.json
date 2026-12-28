@@ -1,5 +1,10 @@
 [
   {
+    "slug": "regex-pattern-playground",
+    "title": "Regex Pattern Playground & Real-Time Testbench",
+    "description": "An advanced, client-side regular expression builder, tester, and snippet generator with real-time highlighting and match extraction."
+  },
+  {
     "slug": "sql-to-type-engine",
     "title": "SQL Schema to Type, Zod & Mock Data Engine",
     "description": "Convert SQL DDL statements into TypeScript interfaces, Zod validation schemas, Pydantic v2 models, Go structs, Rust structs, and realistic mock JSON data completely locally in your browser."
