@@ -1,5 +1,10 @@
 [
   {
+    "slug": "exif-metadata-scrubber",
+    "title": "EXIF Metadata Scrubber & Privacy Inspector",
+    "description": "Inspect, strip, and sanitize EXIF metadata, GPS coordinates, timestamps, and device info from images 100% locally in your browser. Protect your privacy before sharing photos online."
+  },
+  {
     "slug": "svg-path-optimizer",
     "title": "SVG Path Optimizer & Visualizer",
     "description": "Optimize, simplify, round, and visualize SVG path strings entirely in your browser with zero server uploads. Free developer tool for path compression."
