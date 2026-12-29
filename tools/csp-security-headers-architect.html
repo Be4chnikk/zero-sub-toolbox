@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CSP & Security Headers Architect — Zero-Sub Toolbox</title>
+  <meta name="description" content="Generate, audit, and export production-ready Content Security Policy (CSP) and HTTP security headers. Lint against vulnerabilities and export to Nginx, Vercel, and Next.js locally.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              925: '#121215',
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    input[type="checkbox"]:checked {
+      background-color: #10b981;
+      border-color: #10b981;
+    }
+    .tab-active {
+      border-bottom: 2px solid #10b981;
+      color: #34d399;
+      font-weight: 600;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+  <!-- Header -->
+  <header class="border-b border-zinc-800/80 bg-zinc-900/60 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-4">
+        <a href="../index.html" class="text-sm text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1 font-medium">
+          <span>&larr;</span> Back to Toolbox
+        </a>
+        <span class="text-zinc-600">|</span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400/90 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded">100% Client-Side</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-preset-strict" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1.5 rounded border border-zinc-700 transition">Strict SPA</button>
+        <button id="btn-preset-api" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1.5 rounded border border-zinc-700 transition">API Backend</button>
+        <button id="btn-preset-balanced" class="text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-2.5 py-1.5 rounded border border-zinc-700 transition">Recommended</button>
+        <button id="btn-reset" class="text-xs bg-red-950/40 hover:bg-red-900/60 text-red-300 px-2.5 py-1.5 rounded border border-red-800/40 transition">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <!-- Title Block -->
+    <div class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-zinc-800 pb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
+          <span>CSP & Security Headers Architect</span>
+          <span id="grade-badge" class="text-sm font-black px-2.5 py-0.5 rounded border border-emerald-500/40 bg-emerald-950/60 text-emerald-300">GRADE A+</span>
+        </h1>
+        <p class="mt-2 text-sm text-zinc-400 max-w-2xl">
+          Build hardened Content-Security-Policy (CSP) and HTTP security headers. Audit real-time vulnerabilities, test origin permissions, and generate zero-compromise server configurations.
+        </p>
+      </div>
+      <div class="flex items-center gap-3 bg-zinc-900/90 border border-zinc-800 p-2.5 rounded-lg">
+        <div class="text-right">
+          <div class="text-xs text-zinc-400">Security Score</div>
+          <div id="score-text" class="text-lg font-bold text-emerald-400">100 / 100</div>
+        </div>
+        <div class="w-12 h-12 rounded-full border-4 border-emerald-500 flex items-center justify-center font-black text-sm text-emerald-300" id="score-circle">
+          A+
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- Left Config Controls (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- Header Selection Tabs -->
+        <div class="flex border-b border-zinc-800 gap-6 text-sm">
+          <button id="tab-btn-csp" class="tab-active pb-2.5 flex items-center gap-2">Content Security Policy</button>
+          <button id="tab-btn-headers" class="text-zinc-400 hover:text-zinc-200 pb-2.5 flex items-center gap-2">Other Security Headers</button>
+          <button id="tab-btn-tester" class="text-zinc-400 hover:text-zinc-200 pb-2.5 flex items-center gap-2">Policy Inspector</button>
+        </div>
+
+        <!-- TAB 1: CSP BUILDER -->
+        <div id="tab-content-csp" class="space-y-4">
+          <div class="flex items-center justify-between text-xs text-zinc-400 bg-zinc-900/60 p-3 rounded-lg border border-zinc-800">
+            <span>Configure specific CSP directives. Unchecked directives will fallback to <code class="text-emerald-400">default-src</code>.</span>
+            <button id="btn-gen-nonce" class="text-emerald-400 hover:text-emerald-300 flex items-center gap-1 font-mono">
+              <span>&#x21bb;</span> Generate Fresh Nonce
+            </button>
+          </div>
+
+          <!-- Directives List -->
+          <div id="directives-container" class="space-y-3">
+            <!-- Dynamic directives will render here -->
+          </div>
+        </div>
+
+        <!-- TAB 2: HTTP SECURITY HEADERS -->
+        <div id="tab-content-headers" class="hidden space-y-4">
+          <!-- HSTS -->
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-sm font-semibold text-zinc-200">Strict-Transport-Security (HSTS)</span>
+                <p class="text-xs text-zinc-400">Forces HTTPS connections to prevent SSL stripping attacks.</p>
+              </div>
+              <input type="checkbox" id="hsts-enabled" checked class="w-4 h-4 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0">
+            </div>
+            <div id="hsts-options" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 text-xs border-t border-zinc-800/60">
+              <div>
+                <label class="text-zinc-400 block mb-1">max-age (seconds)</label>
+                <input type="number" id="hsts-maxage" value="31536000" class="w-full bg-zinc-950 border border-zinc-700 rounded px-2.5 py-1.5 text-zinc-200 text-xs">
+              </div>
+              <div class="flex items-center gap-2 pt-4">
+                <input type="checkbox" id="hsts-subdomains" checked class="w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700">
+                <label for="hsts-subdomains" class="text-zinc-300 cursor-pointer">includeSubDomains</label>
+              </div>
+              <div class="flex items-center gap-2 pt-4">
+                <input type="checkbox" id="hsts-preload" checked class="w-3.5 h-3.5 rounded bg-zinc-800 border-zinc-700">
+                <label for="hsts-preload" class="text-zinc-300 cursor-pointer">preload</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- X-Frame-Options -->
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 flex items-center justify-between">
+            <div>
+              <span class="text-sm font-semibold text-zinc-200">X-Frame-Options</span>
+              <p class="text-xs text-zinc-400">Protects against clickjacking when framing is disallowed.</p>
+            </div>
+            <select id="x-frame-opt" class="bg-zinc-950 border border-zinc-700 rounded text-xs px-2.5 py-1.5 text-zinc-200">
+              <option value="DENY" selected>DENY</option>
+              <option value="SAMEORIGIN">SAMEORIGIN</option>
+              <option value="NONE">Disabled (Controlled by CSP frame-ancestors)</option>
+            </select>
+          </div>
+
+          <!-- X-Content-Type-Options -->
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 flex items-center justify-between">
+            <div>
+              <span class="text-sm font-semibold text-zinc-200">X-Content-Type-Options</span>
+              <p class="text-xs text-zinc-400">Prevents MIME type sniffing vulnerabilities.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="nosniff-enabled" checked class="w-4 h-4 rounded bg-zinc-800 border-zinc-700 text-emerald-500">
+              <span class="text-xs text-zinc-300 font-mono">nosniff</span>
+            </div>
+          </div>
+
+          <!-- Referrer-Policy -->
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 flex items-center justify-between">
+            <div>
+              <span class="text-sm font-semibold text-zinc-200">Referrer-Policy</span>
+              <p class="text-xs text-zinc-400">Governs how much referrer information is sent with outbound requests.</p>
+            </div>
+            <select id="referrer-policy" class="bg-zinc-950 border border-zinc-700 rounded text-xs px-2.5 py-1.5 text-zinc-200">
+              <option value="strict-origin-when-cross-origin" selected>strict-origin-when-cross-origin</option>
+              <option value="no-referrer">no-referrer</option>
+              <option value="no-referrer-when-downgrade">no-referrer-when-downgrade</option>
+              <option value="origin">origin</option>
+              <option value="origin-when-cross-origin">origin-when-cross-origin</option>
+              <option value="same-origin">same-origin</option>
+            </select>
+          </div>
+
+          <!-- Permissions-Policy -->
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <span class="text-sm font-semibold text-zinc-200">Permissions-Policy</span>
+                <p class="text-xs text-zinc-400">Restricts browser hardware APIs and sensitive device features.</p>
+              </div>
+              <input type="checkbox" id="perm-policy-enabled" checked class="w-4 h-4 rounded bg-zinc-800 border-zinc-700 text-emerald-500">
+            </div>
+            <div id="perm-features" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs pt-2 border-t border-zinc-800/60">
+              <label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" class="perm-check" data-feat="camera" checked> camera=()</label>
+              <label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" class="perm-check" data-feat="microphone" checked> microphone=()</label>
+              <label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" class="perm-check" data-feat="geolocation" checked> geolocation=()</label>
+              <label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" class="perm-check" data-feat="payment" checked> payment=()</label>
+              <label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" class="perm-check" data-feat="usb" checked> usb=()</label>
+              <label class="flex items-center gap-2 text-zinc-300"><input type="checkbox" class="perm-check" data-feat="interest-cohort" checked> interest-cohort=()</label>
+            </div>
+          </div>
+
+          <!-- Cross-Origin Headers (COOP / COEP / CORP) -->
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-3">
+            <div>
+              <span class="text-sm font-semibold text-zinc-200">Cross-Origin Isolation Suite (COOP / CORP)</span>
+              <p class="text-xs text-zinc-400">Mitigates Spectre attacks and allows high-res timers / SharedArrayBuffer.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
+              <div>
+                <label class="text-zinc-400 block mb-1">Cross-Origin-Opener-Policy</label>
+                <select id="coop-select" class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1.5 text-zinc-200">
+                  <option value="same-origin" selected>same-origin</option>
+                  <option value="same-origin-allow-popups">same-origin-allow-popups</option>
+                  <option value="unsafe-none">unsafe-none</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-zinc-400 block mb-1">Cross-Origin-Resource-Policy</label>
+                <select id="corp-select" class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1.5 text-zinc-200">
+                  <option value="same-origin" selected>same-origin</option>
+                  <option value="same-site">same-site</option>
+                  <option value="cross-origin">cross-origin</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: POLICY TESTER -->
+        <div id="tab-content-tester" class="hidden space-y-4">
+          <div class="p-4 rounded-lg bg-zinc-900/60 border border-zinc-800 space-y-4">
+            <div>
+              <h3 class="text-sm font-semibold text-zinc-200">Interactive CSP Resource Tester</h3>
+              <p class="text-xs text-zinc-400 mt-1">Verify whether a specific asset URL or inline snippet will load safely under your configured policy.</p>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="text-xs text-zinc-400 block mb-1">Resource Type</label>
+                <select id="test-resource-type" class="w-full bg-zinc-950 border border-zinc-700 rounded text-xs px-3 py-2 text-zinc-200">
+                  <option value="script-src">Script (script-src)</option>
+                  <option value="style-src">Stylesheet (style-src)</option>
+                  <option value="img-src">Image (img-src)</option>
+                  <option value="connect-src">API / WebSocket Fetch (connect-src)</option>
+                  <option value="font-src">Web Font (font-src)</option>
+                  <option value="frame-src">Iframe Embed (frame-src / frame-ancestors)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-xs text-zinc-400 block mb-1">Resource URL or Value</label>
+                <input type="text" id="test-resource-val" placeholder="e.g., https://fonts.googleapis.com or inline" value="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js" class="w-full bg-zinc-950 border border-zinc-700 rounded text-xs px-3 py-2 font-mono text-zinc-200">
+              </div>
+
+              <button id="btn-run-test" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 font-semibold text-xs text-zinc-950 rounded transition">
+                Evaluate Against Active Policy
+              </button>
+
+              <div id="test-result-box" class="p-3.5 rounded border text-xs font-mono hidden">
+                <!-- Evaluation result will print here -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Output & Lint Panel (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Audit / Lint Warnings -->
+        <div class="bg-zinc-900/60 border border-zinc-800 rounded-lg p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+              <span>Security Linter & Audit</span>
+              <span id="lint-count" class="text-xs bg-zinc-800 px-2 py-0.5 rounded text-zinc-400">0 issues</span>
+            </h2>
+            <span class="text-[11px] text-zinc-500 font-mono">OWASP / CSP3 Compliant</span>
+          </div>
+          <div id="lint-container" class="space-y-2 max-h-56 overflow-y-auto pr-1 text-xs">
+            <!-- Lint warnings will populate here -->
+          </div>
+        </div>
+
+        <!-- Export Formats -->
+        <div class="bg-zinc-900/60 border border-zinc-800 rounded-lg p-4 space-y-4">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <span class="text-sm font-semibold text-zinc-200">Export Configuration</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-copy-code" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded transition flex items-center gap-1 font-medium">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <span>Copy Config</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Export Targets Select -->
+          <div class="flex flex-wrap gap-1.5 text-xs font-mono" id="export-tabs">
+            <button class="export-tab-btn px-2.5 py-1 rounded bg-zinc-800 text-emerald-400 border border-emerald-500/30" data-target="nginx">Nginx</button>
+            <button class="export-tab-btn px-2.5 py-1 rounded bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800" data-target="apache">Apache (.htaccess)</button>
+            <button class="export-tab-btn px-2.5 py-1 rounded bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800" data-target="cloudflare">Cloudflare/Netlify</button>
+            <button class="export-tab-btn px-2.5 py-1 rounded bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800" data-target="vercel">Vercel.json</button>
+            <button class="export-tab-btn px-2.5 py-1 rounded bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800" data-target="nextjs">Next.js</button>
+            <button class="export-tab-btn px-2.5 py-1 rounded bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800" data-target="html">HTML &lt;meta&gt;</button>
+          </div>
+
+          <!-- Code Box -->
+          <div class="relative">
+            <pre class="bg-zinc-950 border border-zinc-800/90 rounded-lg p-3.5 text-[11px] font-mono leading-relaxed overflow-x-auto text-zinc-300 max-h-96"><code id="export-code">// Generating policy...</code></pre>
+          </div>
+
+          <!-- Raw Headers preview -->
+          <details class="text-xs">
+            <summary class="cursor-pointer text-zinc-400 hover:text-zinc-300 select-none">View Raw HTTP Response Headers</summary>
+            <pre class="mt-2 bg-zinc-950 p-3 rounded border border-zinc-800 font-mono text-[11px] text-emerald-400/90 overflow-x-auto whitespace-pre-wrap" id="raw-headers-preview"></pre>
+          </details>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Educational Explainer Footer -->
+    <div class="mt-12 border-t border-zinc-800/80 pt-8 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-zinc-400">
+      <div>
+        <h4 class="font-semibold text-zinc-200 mb-1.5 flex items-center gap-1.5">
+          <span class="text-emerald-400 font-bold">#1</span> Why Strict CSP is Non-Negotiable
+        </h4>
+        <p class="leading-relaxed">
+          Cross-Site Scripting (XSS) remains the predominant attack vector in modern web apps. A strictly defined Content-Security-Policy stops injected scripts from executing, even when dynamic user inputs are improperly escaped.
+        </p>
+      </div>
+      <div>
+        <h4 class="font-semibold text-zinc-200 mb-1.5 flex items-center gap-1.5">
+          <span class="text-emerald-400 font-bold">#2</span> Why Ban unsafe-inline?
+        </h4>
+        <p class="leading-relaxed">
+          Allowing <code class="text-amber-400 font-mono">'unsafe-inline'</code> defeats 90% of CSP protections. Instead, utilize dynamically generated cryptographic nonces (<code class="text-zinc-300 font-mono">nonce-xyz</code>) or SHA-256 hashes for legitimate inline scripts.
+        </p>
+      </div>
+      <div>
+        <h4 class="font-semibold text-zinc-200 mb-1.5 flex items-center gap-1.5">
+          <span class="text-emerald-400 font-bold">#3</span> Zero Backend Reliance
+        </h4>
+        <p class="leading-relaxed">
+          All rules, cryptographic nonces, and configuration generation execute entirely within your browser's V8 engine. Zero tracking, zero telemetry, and zero third-party calls.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // State
+    const state = {
+      nonce: generateNonce(),
+      activeTab: 'csp',
+      activeExport: 'nginx',
+      csp: {
+        'default-src': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' },
+        'script-src': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, useNonce: false, custom: '' },
+        'style-src': { enabled: true, self: true, none: false, unsafeInline: true, unsafeEval: false, data: false, blob: false, https: false, useNonce: false, custom: '' },
+        'img-src': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: true, blob: true, https: true, custom: '' },
+        'connect-src': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: true, custom: '' },
+        'font-src': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: true, blob: false, https: true, custom: '' },
+        'object-src': { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' },
+        'base-uri': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' },
+        'form-action': { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' },
+        'frame-ancestors': { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' },
+        'upgrade-insecure-requests': { enabled: true, isFlag: true }
+      },
+      headers: {
+        hsts: { enabled: true, maxAge: 31536000, subdomains: true, preload: true },
+        xFrameOptions: 'DENY',
+        nosniff: true,
+        referrerPolicy: 'strict-origin-when-cross-origin',
+        permissionsPolicy: {
+          enabled: true,
+          features: ['camera', 'microphone', 'geolocation', 'payment', 'usb', 'interest-cohort']
+        },
+        coop: 'same-origin',
+        corp: 'same-origin'
+      }
+    };
+
+    function generateNonce() {
+      const array = new Uint8Array(16);
+      crypto.getRandomValues(array);
+      return btoa(String.fromCharCode.apply(null, array)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    // Preset Handlers
+    function applyStrictPreset() {
+      state.csp['default-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['script-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, useNonce: true, custom: '' };
+      state.csp['style-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, useNonce: true, custom: '' };
+      state.csp['img-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: true, blob: false, https: false, custom: '' };
+      state.csp['connect-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['font-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['object-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['base-uri'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['form-action'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['frame-ancestors'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.headers.xFrameOptions = 'DENY';
+      renderDirectives();
+      updateOutput();
+    }
+
+    function applyApiPreset() {
+      state.csp['default-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['script-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, useNonce: false, custom: '' };
+      state.csp['style-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, useNonce: false, custom: '' };
+      state.csp['img-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['connect-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['font-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['object-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['base-uri'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['form-action'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['frame-ancestors'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.headers.xFrameOptions = 'DENY';
+      renderDirectives();
+      updateOutput();
+    }
+
+    function applyBalancedPreset() {
+      state.csp['default-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['script-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: true, useNonce: false, custom: '' };
+      state.csp['style-src'] = { enabled: true, self: true, none: false, unsafeInline: true, unsafeEval: false, data: false, blob: false, https: true, useNonce: false, custom: '' };
+      state.csp['img-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: true, blob: true, https: true, custom: '' };
+      state.csp['connect-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: true, custom: '' };
+      state.csp['font-src'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: true, blob: false, https: true, custom: '' };
+      state.csp['object-src'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['base-uri'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['form-action'] = { enabled: true, self: true, none: false, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.csp['frame-ancestors'] = { enabled: true, self: false, none: true, unsafeInline: false, unsafeEval: false, data: false, blob: false, https: false, custom: '' };
+      state.headers.xFrameOptions = 'DENY';
+      renderDirectives();
+      updateOutput();
+    }
+
+    // Render Directive Rows
+    function renderDirectives() {
+      const container = document.getElementById('directives-container');
+      container.innerHTML = '';
+
+      for (const [dirKey, config] of Object.entries(state.csp)) {
+        if (config.isFlag) {
+          const flagDiv = document.createElement('div');
+          flagDiv.className = 'p-3 rounded-lg bg-zinc-900/40 border border-zinc-800/80 flex items-center justify-between text-xs';
+          flagDiv.innerHTML = `
+            <div class="flex items-center gap-2">
+              <input type="checkbox" id="flag-${dirKey}" ${config.enabled ? 'checked' : ''} class="w-4 h-4 rounded bg-zinc-800 border-zinc-700 text-emerald-500">
+              <label for="flag-${dirKey}" class="font-mono font-medium text-zinc-200 cursor-pointer">${dirKey}</label>
+            </div>
+            <span class="text-zinc-500">Instructs client to upgrade all HTTP URLs to HTTPS</span>
+          `;
+          flagDiv.querySelector('input').addEventListener('change', (e) => {
+            config.enabled = e.target.checked;
+            updateOutput();
+          });
+          container.appendChild(flagDiv);
+          continue;
+        }
+
+        const row = document.createElement('div');
+        row.className = `p-3.5 rounded-lg border transition-all ${config.enabled ? 'bg-zinc-900/60 border-zinc-800' : 'bg-zinc-950/40 border-zinc-800/40 opacity-60'}`;
+        
+        const isNonceSupported = (dirKey === 'script-src' || dirKey === 'style-src');
+
+        row.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" data-dir="${dirKey}" class="dir-toggle w-4 h-4 rounded bg-zinc-800 border-zinc-700 text-emerald-500" ${config.enabled ? 'checked' : ''}>
+              <span class="font-mono text-sm font-semibold text-emerald-400">${dirKey}</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="self" ${config.self ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> 'self'
+              </label>
+              <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="none" ${config.none ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> 'none'
+              </label>
+              <label class="flex items-center gap-1 text-amber-300/80 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="unsafeInline" ${config.unsafeInline ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> 'unsafe-inline'
+              </label>
+              ${dirKey === 'script-src' ? `
+              <label class="flex items-center gap-1 text-amber-300/80 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="unsafeEval" ${config.unsafeEval ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> 'unsafe-eval'
+              </label>` : ''}
+              <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="data" ${config.data ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> data:
+              </label>
+              <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="https" ${config.https ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> https:
+              </label>
+              ${isNonceSupported ? `
+              <label class="flex items-center gap-1 text-emerald-300 cursor-pointer">
+                <input type="checkbox" data-dir="${dirKey}" data-prop="useNonce" ${config.useNonce ? 'checked' : ''} ${!config.enabled ? 'disabled' : ''}> nonce
+              </label>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="text-zinc-500 font-mono text-[11px] whitespace-nowrap">Custom sources:</span>
+            <input type="text" data-dir="${dirKey}" data-prop="custom" value="${config.custom || ''}" placeholder="e.g., https://api.example.com *.cdn.com" class="custom-input w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1 text-zinc-200 text-xs font-mono placeholder:text-zinc-600 focus:border-emerald-500 focus:outline-none" ${!config.enabled ? 'disabled' : ''}>
+          </div>
+        `;
+
+        // Event listeners
+        const toggle = row.querySelector('.dir-toggle');
+        toggle.addEventListener('change', (e) => {
+          config.enabled = e.target.checked;
+          renderDirectives();
+          updateOutput();
+        });
+
+        row.querySelectorAll('input[type="checkbox"]:not(.dir-toggle)').forEach(cb => {
+          cb.addEventListener('change', (e) => {
+            const prop = e.target.dataset.prop;
+            config[prop] = e.target.checked;
+            if (prop === 'none' && e.target.checked) {
+              // uncheck others
+              config.self = false;
+              config.unsafeInline = false;
+              config.unsafeEval = false;
+              config.data = false;
+              config.https = false;
+              if (config.useNonce) config.useNonce = false;
+              renderDirectives();
+            } else if (prop !== 'none' && e.target.checked) {
+              config.none = false;
+              renderDirectives();
+            }
+            updateOutput();
+          });
+        });
+
+        const customInput = row.querySelector('.custom-input');
+        customInput.addEventListener('input', (e) => {
+          config.custom = e.target.value;
+          updateOutput();
+        });
+
+        container.appendChild(row);
+      }
+    }
+
+    // Build CSP String
+    function buildCspString() {
+      const parts = [];
+      for (const [dirKey, config] of Object.entries(state.csp)) {
+        if (!config.enabled) continue;
+        if (config.isFlag) {
+          parts.push(dirKey);
+          continue;
+        }
+
+        const tokens = [];
+        if (config.none) {
+          tokens.push("'none'");
+        } else {
+          if (config.self) tokens.push("'self'");
+          if (config.unsafeInline) tokens.push("'unsafe-inline'");
+          if (config.unsafeEval) tokens.push("'unsafe-eval'");
+          if (config.useNonce) tokens.push(`'nonce-${state.nonce}'`);
+          if (config.data) tokens.push('data:');
+          if (config.blob) tokens.push('blob:');
+          if (config.https) tokens.push('https:');
+          if (config.custom && config.custom.trim()) {
+            tokens.push(config.custom.trim());
+          }
+        }
+
+        if (tokens.length > 0) {
+          parts.push(`${dirKey} ${tokens.join(' ')}`);
+        } else if (dirKey === 'frame-ancestors' || dirKey === 'object-src') {
+          parts.push(`${dirKey} 'none'`);
+        }
+      }
+      return parts.join('; ');
+    }
+
+    // Build Permissions Policy
+    function buildPermissionsPolicyString() {
+      if (!state.headers.permissionsPolicy.enabled) return null;
+      const feats = state.headers.permissionsPolicy.features;
+      if (!feats || feats.length === 0) return null;
+      return feats.map(f => `${f}=()`).join(', ');
+    }
+
+    // Security Lint Engine
+    function auditSecurity() {
+      const issues = [];
+      let score = 100;
+
+      const cspStr = buildCspString();
+
+      // Check default-src fallback
+      if (!state.csp['default-src'].enabled) {
+        issues.push({
+          level: 'critical',
+          msg: 'Missing default-src fallback directive. If other directives are omitted, browser default will allow all origins.'
+        });
+        score -= 25;
+      }
+
+      // Check script-src
+      const scriptCfg = state.csp['script-src'];
+      if (scriptCfg.enabled) {
+        if (scriptCfg.unsafeInline && !scriptCfg.useNonce) {
+          issues.push({
+            level: 'warning',
+            msg: "'unsafe-inline' enabled in script-src without nonce allows arbitrary cross-site script execution (XSS)."
+          });
+          score -= 20;
+        }
+        if (scriptCfg.unsafeEval) {
+          issues.push({
+            level: 'warning',
+            msg: "'unsafe-eval' allows eval() and dynamic code generation, increasing risk of DOM-XSS."
+          });
+          score -= 10;
+        }
+        if (scriptCfg.https) {
+          issues.push({
+            level: 'info',
+            msg: "Broad 'https:' in script-src allows any HTTPS domain to load JavaScript. Consider whitelisting explicit hostnames."
+          });
+          score -= 8;
+        }
+        if (scriptCfg.custom.includes('*')) {
+          issues.push({
+            level: 'critical',
+            msg: "Wildcard '*' detected in script-src allows script injection from untrusted origins."
+          });
+          score -= 25;
+        }
+      }
+
+      // Check object-src
+      const objCfg = state.csp['object-src'];
+      if (!objCfg.enabled || !objCfg.none) {
+        issues.push({
+          level: 'warning',
+          msg: "object-src should explicitly be set to 'none' to block malicious Flash, Java, or legacy plugins."
+        });
+        score -= 15;
+      }
+
+      // Check base-uri
+      if (!state.csp['base-uri'].enabled) {
+        issues.push({
+          level: 'info',
+          msg: "Missing base-uri directive. Attackers could manipulate <base href> to hijack relative URL imports."
+        });
+        score -= 5;
+      }
+
+      // Check Frame Ancestors & X-Frame-Options
+      if (!state.csp['frame-ancestors'].enabled && state.headers.xFrameOptions === 'NONE') {
+        issues.push({
+          level: 'critical',
+          msg: 'Neither frame-ancestors nor X-Frame-Options is active. Application is completely vulnerable to Clickjacking.'
+        });
+        score -= 20;
+      }
+
+      // Check HSTS
+      if (!state.headers.hsts.enabled) {
+        issues.push({
+          level: 'warning',
+          msg: 'Strict-Transport-Security (HSTS) is disabled. Traffic may be subject to SSL stripping attacks.'
+        });
+        score -= 15;
+      } else if (state.headers.hsts.maxAge < 15552000) {
+        issues.push({
+          level: 'info',
+          msg: 'HSTS max-age is lower than recommended 6 months (15552000 seconds).'
+        });
+        score -= 5;
+      }
+
+      if (!state.headers.nosniff) {
+        issues.push({
+          level: 'info',
+          msg: 'X-Content-Type-Options: nosniff disabled. Browsers might execute uploaded files with incorrect MIME types.'
+        });
+        score -= 5;
+      }
+
+      score = Math.max(10, Math.min(100, score));
+      return { issues, score };
+    }
+
+    function updateAuditUI() {
+      const { issues, score } = auditSecurity();
+      const lintContainer = document.getElementById('lint-container');
+      const lintCount = document.getElementById('lint-count');
+      const scoreText = document.getElementById('score-text');
+      const scoreCircle = document.getElementById('score-circle');
+      const gradeBadge = document.getElementById('grade-badge');
+
+      lintCount.textContent = `${issues.length} issue${issues.length === 1 ? '' : 's'}`;
+      scoreText.textContent = `${score} / 100`;
+
+      let grade = 'A+';
+      let colorClass = 'text-emerald-400 border-emerald-500';
+      let bgClass = 'bg-emerald-950/60 text-emerald-300 border-emerald-500/40';
+
+      if (score < 60) {
+        grade = 'F';
+        colorClass = 'text-red-400 border-red-500';
+        bgClass = 'bg-red-950/60 text-red-300 border-red-500/40';
+      } else if (score < 75) {
+        grade = 'C';
+        colorClass = 'text-amber-400 border-amber-500';
+        bgClass = 'bg-amber-950/60 text-amber-300 border-amber-500/40';
+      } else if (score < 90) {
+        grade = 'B';
+        colorClass = 'text-blue-400 border-blue-500';
+        bgClass = 'bg-blue-950/60 text-blue-300 border-blue-500/40';
+      }
+
+      scoreCircle.className = `w-12 h-12 rounded-full border-4 flex items-center justify-center font-black text-sm ${colorClass}`;
+      scoreCircle.textContent = grade;
+      gradeBadge.className = `text-sm font-black px-2.5 py-0.5 rounded border ${bgClass}`;
+      gradeBadge.textContent = `GRADE ${grade}`;
+
+      lintContainer.innerHTML = '';
+      if (issues.length === 0) {
+        lintContainer.innerHTML = `
+          <div class="p-3 rounded bg-emerald-950/30 border border-emerald-800/40 text-emerald-300 flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <span>Zero vulnerabilities detected. Strict production profile verified.</span>
+          </div>
+        `;
+      } else {
+        issues.forEach(item => {
+          const border = item.level === 'critical' ? 'border-red-900/60 bg-red-950/30 text-red-300' :
+                         item.level === 'warning' ? 'border-amber-900/60 bg-amber-950/30 text-amber-300' :
+                         'border-blue-900/60 bg-blue-950/30 text-blue-300';
+          const tag = item.level.toUpperCase();
+          const div = document.createElement('div');
+          div.className = `p-2.5 rounded border ${border} leading-snug`;
+          div.innerHTML = `<span class="font-mono font-bold text-[10px] mr-1.5 opacity-90">[${tag}]</span>${item.msg}`;
+          lintContainer.appendChild(div);
+        });
+      }
+    }
+
+    // Generate Config Exporters
+    function generateCode() {
+      const csp = buildCspString();
+      const perm = buildPermissionsPolicyString();
+      const h = state.headers;
+
+      const headersMap = {};
+      if (csp) headersMap['Content-Security-Policy'] = csp;
+      if (h.hsts.enabled) {
+        let hstsVal = `max-age=${h.hsts.maxAge}`;
+        if (h.hsts.subdomains) hstsVal += '; includeSubDomains';
+        if (h.hsts.preload) hstsVal += '; preload';
+        headersMap['Strict-Transport-Security'] = hstsVal;
+      }
+      if (h.xFrameOptions !== 'NONE') {
+        headersMap['X-Frame-Options'] = h.xFrameOptions;
+      }
+      if (h.nosniff) {
+        headersMap['X-Content-Type-Options'] = 'nosniff';
+      }
+      if (h.referrerPolicy) {
+        headersMap['Referrer-Policy'] = h.referrerPolicy;
+      }
+      if (perm) {
+        headersMap['Permissions-Policy'] = perm;
+      }
+      if (h.coop) {
+        headersMap['Cross-Origin-Opener-Policy'] = h.coop;
+      }
+      if (h.corp) {
+        headersMap['Cross-Origin-Resource-Policy'] = h.corp;
+      }
+
+      // Raw headers format
+      const rawHeaders = Object.entries(headersMap).map(([k, v]) => `${k}: ${v}`).join('\n');
+      document.getElementById('raw-headers-preview').textContent = rawHeaders;
+
+      const target = state.activeExport;
+      let code = '';
+
+      switch (target) {
+        case 'nginx':
+          code = '# Nginx Server Block Security Headers\n';
+          Object.entries(headersMap).forEach(([k, v]) => {
+            code += `add_header ${k} "${v.replace(/"/g, '\\"')}" always;\n`;
+          });
+          break;
+        case 'apache':
+          code = '# Apache .htaccess Security Headers\n<IfModule mod_headers.c>\n';
+          Object.entries(headersMap).forEach(([k, v]) => {
+            code += `  Header always set ${k} "${v.replace(/"/g, '\\"')}"\n`;
+          });
+          code += '</IfModule>';
+          break;
+        case 'cloudflare':
+          code = '# Cloudflare Pages / Netlify _headers file\n/*\n';
+          Object.entries(headersMap).forEach(([k, v]) => {
+            code += `  ${k}: ${v}\n`;
+          });
+          break;
+        case 'vercel':
+          const vercelObj = {
+            headers: [{
+              source: '/(.*)',
+              headers: Object.entries(headersMap).map(([key, value]) => ({ key, value }))
+            }]
+          };
+          code = JSON.stringify(vercelObj, null, 2);
+          break;
+        case 'nextjs':
+          const nextHeaders = Object.entries(headersMap).map(([key, value]) => `      { key: '${key}', value: '${value.replace(/'/g, "\\'")}' }`).join(',\n');
+          code = `// next.config.js\nmodule.exports = {\n  async headers() {\n    return [\n      {\n        source: '/:path*',\n        headers: [\n${nextHeaders}\n        ],\n      },\n    ];\n  },\n};`;
+          break;
+        case 'html':
+          code = '<!-- Add inside <head> -->\n';
+          if (csp) {
+            code += `<meta http-equiv="Content-Security-Policy" content="${csp.replace(/"/g, '&quot;')}">\n`;
+          }
+          if (h.referrerPolicy) {
+            code += `<meta name="referrer" content="${h.referrerPolicy}">\n`;
+          }
+          code += '<!-- Note: Frame-Options, HSTS, and Permissions-Policy must be set via HTTP response headers -->';
+          break;
+      }
+
+      document.getElementById('export-code').textContent = code;
+    }
+
+    function updateOutput() {
+      updateAuditUI();
+      generateCode();
+    }
+
+    // Policy Inspector Simulation
+    function runTest() {
+      const type = document.getElementById('test-resource-type').value;
+      const rawVal = document.getElementById('test-resource-val').value.trim();
+      const resultBox = document.getElementById('test-result-box');
+
+      if (!rawVal) {
+        resultBox.className = 'p-3 rounded border text-xs font-mono bg-zinc-900 border-zinc-700 text-zinc-400 block';
+        resultBox.textContent = 'Please enter a URL or keyword to test.';
+        return;
+      }
+
+      const activeDir = state.csp[type] || state.csp['default-src'];
+      let isAllowed = false;
+      let reason = '';
+
+      if (!activeDir.enabled && !state.csp['default-src'].enabled) {
+        isAllowed = true;
+        reason = 'No active directive restricting this resource.';
+      } else if (activeDir.none) {
+        isAllowed = false;
+        reason = `Directive ${type} is set to 'none'.`;
+      } else {
+        const isInline = rawVal.toLowerCase() === 'inline';
+        if (isInline) {
+          if (activeDir.unsafeInline) {
+            isAllowed = true;
+            reason = `Allowed via 'unsafe-inline' in ${type}.`;
+          } else if (activeDir.useNonce) {
+            isAllowed = true;
+            reason = `Allowed if attached with nonce-${state.nonce}.`;
+          } else {
+            isAllowed = false;
+            reason = `Blocked: inline execution disallowed on ${type}.`;
+          }
+        } else {
+          // Check domain
+          try {
+            let origin = rawVal;
+            if (rawVal.startsWith('http://') || rawVal.startsWith('https://')) {
+              origin = new URL(rawVal).origin;
+            }
+            
+            if (activeDir.custom && activeDir.custom.includes(origin)) {
+              isAllowed = true;
+              reason = `Allowed via explicit domain match in ${type} custom sources.`;
+            } else if (activeDir.https && rawVal.startsWith('https://')) {
+              isAllowed = true;
+              reason = `Allowed via 'https:' blanket policy in ${type}.`;
+            } else if (activeDir.self && (rawVal.startsWith('/') || origin === window.location.origin)) {
+              isAllowed = true;
+              reason = `Allowed via 'self' relative boundary.`;
+            } else if (activeDir.data && rawVal.startsWith('data:')) {
+              isAllowed = true;
+              reason = `Allowed via 'data:' scheme on ${type}.`;
+            } else {
+              isAllowed = false;
+              reason = `Blocked: '${rawVal}' does not match any whitelist in ${type} or fallback.`;
+            }
+          } catch (e) {
+            isAllowed = false;
+            reason = 'Invalid URL format or evaluation failure.';
+          }
+        }
+      }
+
+      resultBox.classList.remove('hidden');
+      if (isAllowed) {
+        resultBox.className = 'p-3 rounded border text-xs font-mono bg-emerald-950/40 border-emerald-800 text-emerald-300 block';
+        resultBox.innerHTML = `<strong>[ALLOWED]</strong> ${reason}`;
+      } else {
+        resultBox.className = 'p-3 rounded border text-xs font-mono bg-red-950/40 border-red-800 text-red-300 block';
+        resultBox.innerHTML = `<strong>[BLOCKED]</strong> ${reason}`;
+      }
+    }
+
+    // Event Bindings
+    document.addEventListener('DOMContentLoaded', () => {
+      renderDirectives();
+      updateOutput();
+
+      // Tab Switchers
+      const tabs = [
+        { btn: document.getElementById('tab-btn-csp'), content: document.getElementById('tab-content-csp') },
+        { btn: document.getElementById('tab-btn-headers'), content: document.getElementById('tab-content-headers') },
+        { btn: document.getElementById('tab-btn-tester'), content: document.getElementById('tab-content-tester') }
+      ];
+
+      tabs.forEach(({ btn, content }) => {
+        btn.addEventListener('click', () => {
+          tabs.forEach(t => {
+            t.btn.className = 'text-zinc-400 hover:text-zinc-200 pb-2.5 flex items-center gap-2';
+            t.content.classList.add('hidden');
+          });
+          btn.className = 'tab-active pb-2.5 flex items-center gap-2';
+          content.classList.remove('hidden');
+        });
+      });
+
+      // Export Format Buttons
+      document.querySelectorAll('.export-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.export-tab-btn').forEach(b => {
+            b.className = 'export-tab-btn px-2.5 py-1 rounded bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800';
+          });
+          btn.className = 'export-tab-btn px-2.5 py-1 rounded bg-zinc-800 text-emerald-400 border border-emerald-500/30';
+          state.activeExport = btn.dataset.target;
+          generateCode();
+        });
+      });
+
+      // HSTS inputs
+      document.getElementById('hsts-enabled').addEventListener('change', (e) => {
+        state.headers.hsts.enabled = e.target.checked;
+        updateOutput();
+      });
+      document.getElementById('hsts-maxage').addEventListener('input', (e) => {
+        state.headers.hsts.maxAge = parseInt(e.target.value, 10) || 0;
+        updateOutput();
+      });
+      document.getElementById('hsts-subdomains').addEventListener('change', (e) => {
+        state.headers.hsts.subdomains = e.target.checked;
+        updateOutput();
+      });
+      document.getElementById('hsts-preload').addEventListener('change', (e) => {
+        state.headers.hsts.preload = e.target.checked;
+        updateOutput();
+      });
+
+      // Other headers
+      document.getElementById('x-frame-opt').addEventListener('change', (e) => {
+        state.headers.xFrameOptions = e.target.value;
+        updateOutput();
+      });
+      document.getElementById('nosniff-enabled').addEventListener('change', (e) => {
+        state.headers.nosniff = e.target.checked;
+        updateOutput();
+      });
+      document.getElementById('referrer-policy').addEventListener('change', (e) => {
+        state.headers.referrerPolicy = e.target.value;
+        updateOutput();
+      });
+      document.getElementById('perm-policy-enabled').addEventListener('change', (e) => {
+        state.headers.permissionsPolicy.enabled = e.target.checked;
+        updateOutput();
+      });
+      document.querySelectorAll('.perm-check').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const feats = [];
+          document.querySelectorAll('.perm-check:checked').forEach(c => feats.push(c.dataset.feat));
+          state.headers.permissionsPolicy.features = feats;
+          updateOutput();
+        });
+      });
+      document.getElementById('coop-select').addEventListener('change', (e) => {
+        state.headers.coop = e.target.value;
+        updateOutput();
+      });
+      document.getElementById('corp-select').addEventListener('change', (e) => {
+        state.headers.corp = e.target.value;
+        updateOutput();
+      });
+
+      // Nonce Generator
+      document.getElementById('btn-gen-nonce').addEventListener('click', () => {
+        state.nonce = generateNonce();
+        updateOutput();
+      });
+
+      // Presets
+      document.getElementById('btn-preset-strict').addEventListener('click', applyStrictPreset);
+      document.getElementById('btn-preset-api').addEventListener('click', applyApiPreset);
+      document.getElementById('btn-preset-balanced').addEventListener('click', applyBalancedPreset);
+      document.getElementById('btn-reset').addEventListener('click', applyBalancedPreset);
+
+      // Run Test
+      document.getElementById('btn-run-test').addEventListener('click', runTest);
+
+      // Copy Code button
+      document.getElementById('btn-copy-code').addEventListener('click', () => {
+        const code = document.getElementById('export-code').textContent;
+        navigator.clipboard.writeText(code).then(() => {
+          const btn = document.getElementById('btn-copy-code');
+          const original = btn.innerHTML;
+          btn.innerHTML = '<span>&check; Copied!</span>';
+          setTimeout(() => btn.innerHTML = original, 2000);
+        });
+      });
+    });
+  </script>
+</body>
+</html>

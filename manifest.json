@@ -1,5 +1,10 @@
 [
   {
+    "slug": "csp-security-headers-architect",
+    "title": "CSP & Security Headers Architect — Policy Builder & Validator",
+    "description": "Generate, audit, and export production-ready Content Security Policy (CSP) and HTTP security headers locally. Audit for security vulnerabilities and export configs for Nginx, Apache, Vercel, Next.js, and Cloudflare."
+  },
+  {
     "slug": "exif-metadata-scrubber",
     "title": "EXIF Metadata Scrubber & Privacy Inspector",
     "description": "Inspect, strip, and sanitize EXIF metadata, GPS coordinates, timestamps, and device info from images 100% locally in your browser. Protect your privacy before sharing photos online."
