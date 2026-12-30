@@ -1,0 +1,167 @@
+<<!DOCTYPE html>>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL UTM Campaign Builder & Link Sanitizer — Zero-Sub Toolbox</title>
+    <meta name="description" content="Build, validate, and sanitize clean marketing campaign URLs with custom UTM parameters locally in your browser. Free developer and marketer utility.">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col">
+    <header class="border-b border-zinc-800 bg-zinc-900/50 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="../index.html" class="text-sm text-emerald-400 hover:underline">← Back to Toolbox</a>
+            <span class="text-xs bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full border border-emerald-500/20">100% Client-Side</span>
+        </div>
+    </header>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-8 space-y-8">
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">URL UTM Campaign Builder & Link Sanitizer</h1>
+            <p class="mt-2 text-sm text-zinc-400">Construct trackable marketing links with standard UTM parameters and instantly sanitize tracking parameters from any URL.</p>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="space-y-6">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+                    <h2 class="text-lg font-semibold text-white">Campaign Link Builder</h2>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Website URL *</label>
+                        <input type="url" id="baseUrl" placeholder="https://example.com/landing-page" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Campaign Source (utm_source) *</label>
+                            <input type="text" id="utmSource" placeholder="google, newsletter, twitter" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Campaign Medium (utm_medium) *</label>
+                            <input type="text" id="utmMedium" placeholder="cpc, banner, email" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Campaign Name (utm_campaign) *</label>
+                        <input type="text" id="utmCampaign" placeholder="spring_sale_2025" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Campaign Term (utm_term)</label>
+                            <input type="text" id="utmTerm" placeholder="running shoes" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-zinc-400 mb-1">Campaign Content (utm_content)</label>
+                            <input type="text" id="utmContent" placeholder="logolink or textlink" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4">
+                    <h2 class="text-lg font-semibold text-white">Link Sanitizer & Cleaner</h2>
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-400 mb-1">Paste URL with Tracking Parameters</label>
+                        <textarea id="dirtyUrl" rows="3" placeholder="https://example.com/page?utm_source=fb&fbclid=12345&ref=share" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500"></textarea>
+                    </div>
+                    <button id="sanitizeBtn" class="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-medium py-2 rounded-lg text-sm transition">Strip Tracking Parameters</button>
+                </div>
+            </div>
+            <div class="space-y-6">
+                <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-6 space-y-4 sticky top-20">
+                    <h2 class="text-lg font-semibold text-white">Generated Campaign URL</h2>
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-medium text-zinc-400">Final URL Output</label>
+                            <button id="copyBtn" class="text-xs text-emerald-400 hover:underline">Copy to Clipboard</button>
+                        </div>
+                        <textarea id="finalUrl" rows="5" readonly class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-xs font-mono text-emerald-400 focus:outline-none"></textarea>
+                    </div>
+                    <div id="validationBox" class="border border-zinc-800 rounded-lg p-4 bg-zinc-950/50 space-y-2">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-400">URL Health & Diagnostics</h3>
+                        <div id="diagnosticStatus" class="text-sm text-zinc-300">Enter a base URL and required parameters to start.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    <footer class="border-t border-zinc-800 py-6 text-center text-xs text-zinc-500">
+        Zero-Sub Toolbox &bull; Client-Side Utility Engine
+    </footer>
+    <script>
+        const baseUrlInput = document.getElementById('baseUrl');
+        const utmSourceInput = document.getElementById('utmSource');
+        const utmMediumInput = document.getElementById('utmMedium');
+        const utmCampaignInput = document.getElementById('utmCampaign');
+        const utmTermInput = document.getElementById('utmTerm');
+        const utmContentInput = document.getElementById('utmContent');
+        const finalUrlBox = document.getElementById('finalUrl');
+        const copyBtn = document.getElementById('copyBtn');
+        const dirtyUrlInput = document.getElementById('dirtyUrl');
+        const sanitizeBtn = document.getElementById('sanitizeBtn');
+        const diagnosticStatus = document.getElementById('diagnosticStatus');
+
+        function updateUrl() {
+            const rawUrl = baseUrlInput.value.trim();
+            if (!rawUrl) {
+                finalUrlBox.value = '';
+                diagnosticStatus.innerHTML = '<span class="text-amber-400">Warning: Base URL is missing.</span>';
+                return;
+            }
+            try {
+                const url = new URL(rawUrl);
+                if (utmSourceInput.value.trim()) url.searchParams.set('utm_source', utmSourceInput.value.trim());
+                else url.searchParams.delete('utm_source');
+                
+                if (utmMediumInput.value.trim()) url.searchParams.set('utm_medium', utmMediumInput.value.trim());
+                else url.searchParams.delete('utm_medium');
+                
+                if (utmCampaignInput.value.trim()) url.searchParams.set('utm_campaign', utmCampaignInput.value.trim());
+                else url.searchParams.delete('utm_campaign');
+                
+                if (utmTermInput.value.trim()) url.searchParams.set('utm_term', utmTermInput.value.trim());
+                else url.searchParams.delete('utm_term');
+                
+                if (utmContentInput.value.trim()) url.searchParams.set('utm_content', utmContentInput.value.trim());
+                else url.searchParams.delete('utm_content');
+
+                finalUrlBox.value = url.toString();
+
+                let missing = [];
+                if (!utmSourceInput.value.trim()) missing.id='utm_source';
+                if (!utmMediumInput.value.trim()) missing.id='utm_medium';
+                if (!utmCampaignInput.value.trim()) missing.id='utm_campaign';
+
+                if(!utmSourceInput.value.trim() || !utmMediumInput.value.trim() || !utmCampaignInput.value.trim()) {
+                    diagnosticStatus.innerHTML = '<span class="text-amber-400">⚠ Missing recommended parameters: source, medium, or campaign.</span>';
+                } else {
+                    diagnosticStatus.innerHTML = '<span class="text-emerald-400">✔ URL is fully optimized and valid for analytics tracking.</span>';
+                }
+            } catch (e) {
+                finalUrlBox.value = '';
+                diagnosticStatus.innerHTML = '<span class="text-rose-400">✘ Invalid URL format provided. Please check protocol (https://).</span>';
+            }
+        }
+
+        [baseUrlInput, utmSourceInput, utmMediumInput, utmCampaignInput, utmTermInput, utmContentInput].forEach(input => {
+            input.addEventListener('input', updateUrl);
+        });
+
+        copyBtn.addEventListener('click', () => {
+            if(!finalUrlBox.value) return;
+            navigator.clipboard.writeText(finalUrlBox.value);
+            const originalText = copyBtn.textContent;
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => copyBtn.textContent = originalText, 1500);
+        });
+
+        sanitizeBtn.addEventListener('click', () => {
+            const dirty = dirtyUrlInput.value.trim();
+            if(!dirty) return;
+            try {
+                const url = new URL(dirty);
+                const trackingParams = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid', 'msclkid', 'ref', 'source'];
+                trackingParams.forEach(param => url.searchParams.delete(param));
+                baseUrlInput.value = url.toString();
+                updateUrl();
+            } catch(e) {
+                alert('Please enter a valid URL to sanitize.');
+            }
+        });
+    </script>
+</body>
+</html>

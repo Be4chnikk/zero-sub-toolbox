@@ -1,5 +1,10 @@
 [
   {
+    "slug": "url-utm-campaign-builder",
+    "title": "URL UTM Campaign Builder & Link Sanitizer",
+    "description": "Build, validate, and sanitize clean marketing campaign URLs with custom UTM parameters locally in your browser. Zero data sent to servers."
+  },
+  {
     "slug": "open-graph-social-preview-studio",
     "title": "Open Graph & Social Card Studio — Multi-Platform Meta Tag Simulator",
     "description": "Pixel-perfect social preview simulator for X (Twitter), LinkedIn, Facebook, Slack, Discord, and Google SERP. Test Open Graph meta tags, preview local images, and export clean Next.js, Nuxt, and HTML code."
