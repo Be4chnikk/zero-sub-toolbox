@@ -1,5 +1,10 @@
 [
   {
+    "slug": "open-graph-social-preview-studio",
+    "title": "Open Graph & Social Card Studio — Multi-Platform Meta Tag Simulator",
+    "description": "Pixel-perfect social preview simulator for X (Twitter), LinkedIn, Facebook, Slack, Discord, and Google SERP. Test Open Graph meta tags, preview local images, and export clean Next.js, Nuxt, and HTML code."
+  },
+  {
     "slug": "csp-security-headers-architect",
     "title": "CSP & Security Headers Architect — Policy Builder & Validator",
     "description": "Generate, audit, and export production-ready Content Security Policy (CSP) and HTTP security headers locally. Audit for security vulnerabilities and export configs for Nginx, Apache, Vercel, Next.js, and Cloudflare."

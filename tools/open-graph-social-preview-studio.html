@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Open Graph & Social Card Studio — Zero-Sub Toolbox</title>
+  <meta name="description" content="Simulate and validate Open Graph and Twitter Card metadata across Google SERP, X, LinkedIn, Discord, and Slack. Generate production-ready HTML, Next.js, and Nuxt meta tags locally in your browser.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#1f1f23',
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for dark UI */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/20 selection:text-emerald-300">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur sticky top-0 z-50 px-4 sm:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:underline flex items-center gap-1.5 transition-colors">
+        <span>&larr;</span> Back to Toolbox
+      </a>
+      <span class="text-zinc-600 text-xs hidden sm:inline">|</span>
+      <span class="text-xs text-zinc-400 font-mono hidden sm:inline">100% Client-Side Private</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="btn-preset-saas" class="text-xs px-2.5 py-1 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition-colors">Preset: SaaS</button>
+      <button id="btn-preset-blog" class="text-xs px-2.5 py-1 rounded bg-zinc-850 hover:bg-zinc-800 text-zinc-300 border border-zinc-700/60 transition-colors">Preset: Blog</button>
+      <button id="btn-reset" class="text-xs px-2.5 py-1 rounded bg-zinc-850 hover:bg-rose-950/60 text-zinc-400 hover:text-rose-300 border border-zinc-700/60 transition-colors">Reset</button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex flex-col gap-6">
+    <!-- Header -->
+    <div class="space-y-1.5">
+      <div class="flex items-center gap-2.5">
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Open Graph & Social Card Studio</h1>
+        <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full">Audit & Generator</span>
+      </div>
+      <p class="text-sm text-zinc-400 max-w-3xl">
+        Preview how your web pages appear across social platforms and search engines. Inspect character lengths, aspect ratios, and generate framework-ready code without leaking draft URLs to third-party scraping APIs.
+      </p>
+    </div>
+
+    <!-- Main Grid Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Form Controls (5 Cols) -->
+      <section class="lg:col-span-5 bg-zinc-900/60 border border-zinc-800 rounded-xl p-5 space-y-4 shadow-xl backdrop-blur-sm">
+        <h2 class="text-sm font-semibold text-zinc-200 uppercase tracking-wider flex items-center justify-between pb-2 border-b border-zinc-800">
+          <span>Page Metadata</span>
+          <span id="validation-badge" class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">All checks passed</span>
+        </h2>
+
+        <!-- Title -->
+        <div class="space-y-1">
+          <div class="flex justify-between items-center text-xs">
+            <label for="meta-title" class="text-zinc-300 font-medium">Page Title</label>
+            <span id="title-counter" class="font-mono text-zinc-400">0 / 60</span>
+          </div>
+          <input id="meta-title" type="text" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" placeholder="Zero-Sub Toolbox — Free Developer Micro-Utilities">
+        </div>
+
+        <!-- Description -->
+        <div class="space-y-1">
+          <div class="flex justify-between items-center text-xs">
+            <label for="meta-desc" class="text-zinc-300 font-medium">Meta Description</label>
+            <span id="desc-counter" class="font-mono text-zinc-400">0 / 160</span>
+          </div>
+          <textarea id="meta-desc" rows="3" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-700 rounded-lg text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors resize-none" placeholder="Curated collection of 100% private, client-side tools running in modern browsers. No logins, no telemetry, no subscription fees."></textarea>
+        </div>
+
+        <!-- Canonical URL & Site Name -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="meta-url" class="text-xs text-zinc-300 font-medium">Canonical URL</label>
+            <input id="meta-url" type="url" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" placeholder="https://example.com/blog/article">
+          </div>
+          <div class="space-y-1">
+            <label for="meta-sitename" class="text-xs text-zinc-300 font-medium">Site Name</label>
+            <input id="meta-sitename" type="text" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" placeholder="Example Site">
+          </div>
+        </div>
+
+        <!-- Image URL & File Upload -->
+        <div class="space-y-2 pt-1 border-t border-zinc-800/60">
+          <div class="flex items-center justify-between text-xs">
+            <label for="meta-image" class="text-zinc-300 font-medium">Social Card Image</label>
+            <span id="img-dim-badge" class="font-mono text-[10px] text-zinc-400">Recommended: 1200 &times; 630</span>
+          </div>
+          <input id="meta-image" type="text" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" placeholder="https://example.com/assets/og-cover.png">
+          <div class="flex items-center gap-2 pt-1">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs rounded-md border border-zinc-700 transition-colors">
+              <svg class="w-3.5 h-3.5 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              <span>Upload Local Mockup</span>
+              <input id="file-upload" type="file" accept="image/*" class="hidden">
+            </label>
+            <button id="btn-clear-img" class="text-xs text-zinc-400 hover:text-zinc-200 underline px-2 py-1">Clear Image</button>
+          </div>
+        </div>
+
+        <!-- Social Meta Details -->
+        <div class="grid grid-cols-2 gap-3 pt-1 border-t border-zinc-800/60">
+          <div class="space-y-1">
+            <label for="meta-twitter-handle" class="text-xs text-zinc-300 font-medium">Twitter @handle</label>
+            <input id="meta-twitter-handle" type="text" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" placeholder="@devhandle">
+          </div>
+          <div class="space-y-1">
+            <label for="meta-card-type" class="text-xs text-zinc-300 font-medium">Twitter Card Format</label>
+            <select id="meta-card-type" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 focus:outline-none focus:border-emerald-500 transition-colors">
+              <option value="summary_large_image">summary_large_image</option>
+              <option value="summary">summary</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Open Graph Type & Author -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label for="meta-og-type" class="text-xs text-zinc-300 font-medium">OG Type</label>
+            <select id="meta-og-type" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 focus:outline-none focus:border-emerald-500 transition-colors">
+              <option value="website">website</option>
+              <option value="article">article</option>
+              <option value="product">product</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="meta-author" class="text-xs text-zinc-300 font-medium">Author / Publisher</label>
+            <input id="meta-author" type="text" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-700 rounded-lg text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition-colors" placeholder="Alex Johnson">
+          </div>
+        </div>
+      </section>
+
+      <!-- Preview & Code Panels (7 Cols) -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap items-center justify-between border-b border-zinc-800 pb-2 gap-2">
+          <div class="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-lg border border-zinc-800/80 text-xs overflow-x-auto max-w-full">
+            <button data-tab="twitter" class="tab-btn px-3 py-1.5 rounded-md font-medium text-white bg-zinc-800 shadow-sm transition-all">X / Twitter</button>
+            <button data-tab="linkedin" class="tab-btn px-3 py-1.5 rounded-md font-medium text-zinc-400 hover:text-zinc-200 transition-all">LinkedIn / Facebook</button>
+            <button data-tab="google" class="tab-btn px-3 py-1.5 rounded-md font-medium text-zinc-400 hover:text-zinc-200 transition-all">Google SERP</button>
+            <button data-tab="discord" class="tab-btn px-3 py-1.5 rounded-md font-medium text-zinc-400 hover:text-zinc-200 transition-all">Discord</button>
+            <button data-tab="slack" class="tab-btn px-3 py-1.5 rounded-md font-medium text-zinc-400 hover:text-zinc-200 transition-all">Slack</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="tab-code-toggle" class="text-xs font-mono px-3 py-1.5 bg-emerald-950/40 text-emerald-300 border border-emerald-600/40 hover:bg-emerald-900/50 rounded-lg flex items-center gap-1.5 transition-colors">
+              <span>&lt;/&gt;</span> Export Meta Tags
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Visual Simulation Canvas -->
+        <div id="preview-container" class="bg-zinc-900/40 border border-zinc-800/80 rounded-xl p-4 sm:p-6 min-h-[380px] flex items-center justify-center relative overflow-hidden">
+          
+          <!-- Twitter / X Preview -->
+          <div id="view-twitter" class="preview-card w-full max-w-lg transition-all">
+            <div class="bg-black border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl font-sans text-left">
+              <!-- Large Image Mode -->
+              <div id="tw-large-box" class="relative aspect-[1.91/1] bg-zinc-900 overflow-hidden flex items-center justify-center border-b border-zinc-800/80">
+                <img id="tw-img-large" src="" alt="OG Card Preview" class="w-full h-full object-cover hidden">
+                <div id="tw-img-placeholder" class="text-center p-4">
+                  <svg class="w-10 h-10 text-zinc-700 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                  <span class="text-xs text-zinc-500 font-mono">No image specified (1200 &times; 630)</span>
+                </div>
+                <span id="tw-domain-badge" class="absolute bottom-2.5 left-2.5 bg-black/80 backdrop-blur-md px-2 py-0.5 rounded text-[11px] text-zinc-300 font-mono tracking-tight">example.com</span>
+              </div>
+
+              <!-- Summary Small Image Mode (Hidden by default) -->
+              <div id="tw-small-box" class="p-3 hidden flex items-center gap-3">
+                <div class="w-24 h-24 rounded-lg bg-zinc-850 flex-shrink-0 overflow-hidden flex items-center justify-center border border-zinc-800">
+                  <img id="tw-img-small" src="" alt="Thumbnail" class="w-full h-full object-cover hidden">
+                  <span class="text-[10px] text-zinc-600 font-mono text-center">No img</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p id="tw-small-domain" class="text-xs text-zinc-500 truncate font-mono">example.com</p>
+                  <h3 id="tw-small-title" class="text-sm font-semibold text-zinc-100 truncate mt-0.5">Page Title</h3>
+                  <p id="tw-small-desc" class="text-xs text-zinc-400 line-clamp-2 mt-0.5 leading-snug">Meta description snippet goes here...</p>
+                </div>
+              </div>
+
+              <!-- Large Details Box -->
+              <div id="tw-large-details" class="p-3 space-y-1">
+                <div id="tw-site-label" class="text-xs text-zinc-500 truncate">From example.com</div>
+                <h3 id="tw-title" class="text-sm font-medium text-zinc-100 leading-snug line-clamp-2">Your Optimized Meta Title Goes Here</h3>
+                <p id="tw-desc" class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">Your high-converting metadata description will appear here inside the X / Twitter timeline cards.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- LinkedIn / Facebook Preview -->
+          <div id="view-linkedin" class="preview-card w-full max-w-lg hidden">
+            <div class="bg-[#1b1f23] border border-zinc-800 rounded-lg overflow-hidden shadow-2xl font-sans text-left">
+              <div class="relative aspect-[1.91/1] bg-zinc-900 overflow-hidden flex items-center justify-center border-b border-zinc-800">
+                <img id="li-img" src="" alt="LinkedIn preview" class="w-full h-full object-cover hidden">
+                <div id="li-img-placeholder" class="text-center p-4 text-zinc-600">
+                  <span class="text-xs font-mono">Open Graph Image Preview</span>
+                </div>
+              </div>
+              <div class="p-3.5 bg-[#1b1f23] space-y-1">
+                <h3 id="li-title" class="text-sm font-semibold text-zinc-100 leading-snug line-clamp-2 hover:underline cursor-pointer">Optimized Page Title for Social Sharing</h3>
+                <p id="li-domain" class="text-[11px] text-zinc-400 uppercase tracking-wider font-mono">example.com</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Google SERP Preview -->
+          <div id="view-google" class="preview-card w-full max-w-xl hidden">
+            <div class="bg-[#202124] border border-zinc-750 p-4 rounded-xl shadow-2xl font-sans text-left space-y-1.5">
+              <div class="flex items-center gap-2 text-xs">
+                <div class="w-6 h-6 rounded-full bg-zinc-800 flex items-center justify-center text-[10px] text-zinc-400 font-mono">🌐</div>
+                <div class="flex flex-col min-w-0 leading-tight">
+                  <span id="gg-sitename" class="text-zinc-200 text-xs font-medium truncate">Example Site</span>
+                  <span id="gg-url" class="text-zinc-400 text-[11px] truncate font-mono">https://example.com &rsaquo; blog</span>
+                </div>
+              </div>
+              <h3 id="gg-title" class="text-lg sm:text-xl text-[#8ab4f8] hover:underline cursor-pointer font-normal line-clamp-1 leading-snug pt-0.5">Page Title - Example Brand</h3>
+              <p id="gg-desc" class="text-xs sm:text-sm text-[#bdc1c6] line-clamp-2 leading-relaxed">The meta description will appear in Google Search result snippets. Make sure it provides a clear reason for searchers to click your link.</p>
+            </div>
+          </div>
+
+          <!-- Discord Preview -->
+          <div id="view-discord" class="preview-card w-full max-w-md hidden">
+            <div class="bg-[#2b2d31] border-l-4 border-[#5865f2] rounded p-3 text-left shadow-2xl font-sans space-y-2">
+              <div id="dc-sitename" class="text-[11px] text-zinc-400 font-medium truncate">Site Name</div>
+              <a id="dc-title" class="text-sm font-semibold text-[#00a8fc] hover:underline cursor-pointer block leading-tight truncate">Page Title</a>
+              <p id="dc-desc" class="text-xs text-[#dbdee1] leading-relaxed line-clamp-3">Meta description snippet formatted inside Discord embed view.</p>
+              <div class="relative aspect-[1.91/1] bg-[#1e1f22] rounded overflow-hidden mt-2 flex items-center justify-center border border-zinc-800">
+                <img id="dc-img" src="" alt="Discord Embed preview" class="w-full h-full object-cover hidden">
+                <span id="dc-placeholder" class="text-[11px] text-zinc-500 font-mono">No embed image attached</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slack Preview -->
+          <div id="view-slack" class="preview-card w-full max-w-lg hidden">
+            <div class="bg-[#1a1d21] border border-zinc-800/80 rounded-lg p-3 text-left shadow-2xl font-sans flex items-start gap-2.5">
+              <div class="w-1 self-stretch bg-zinc-600 rounded-full flex-shrink-0"></div>
+              <div class="space-y-1.5 flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 text-xs text-zinc-300 font-semibold">
+                  <span class="text-[13px]">🔗</span>
+                  <span id="slack-sitename" class="truncate">Example Site</span>
+                </div>
+                <h3 id="slack-title" class="text-sm font-bold text-[#1d9bd1] hover:underline cursor-pointer leading-snug line-clamp-2">Page Title for Slack Post</h3>
+                <p id="slack-desc" class="text-xs text-zinc-300 line-clamp-3 leading-relaxed">The body text preview for Slack message links with full unrolling.</p>
+                <div class="w-full max-w-xs aspect-[1.91/1] bg-zinc-900 rounded overflow-hidden border border-zinc-800 flex items-center justify-center mt-2">
+                  <img id="slack-img" src="" alt="Slack preview" class="w-full h-full object-cover hidden">
+                  <span id="slack-placeholder" class="text-[10px] text-zinc-600 font-mono">Image attached</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Code Export Panel (Drawer/Collapsible) -->
+        <div id="code-export-panel" class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 space-y-3 hidden transition-all shadow-xl">
+          <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+            <div class="flex items-center gap-1 text-xs font-mono text-zinc-400">
+              <button data-lang="html" class="lang-btn px-2.5 py-1 rounded bg-zinc-800 text-zinc-100 font-medium">HTML &lt;head&gt;</button>
+              <button data-lang="nextjs" class="lang-btn px-2.5 py-1 rounded hover:bg-zinc-850 text-zinc-400">Next.js (App Router)</button>
+              <button data-lang="nuxt" class="lang-btn px-2.5 py-1 rounded hover:bg-zinc-850 text-zinc-400">Nuxt 3</button>
+              <button data-lang="jsonld" class="lang-btn px-2.5 py-1 rounded hover:bg-zinc-850 text-zinc-400">JSON-LD Schema</button>
+            </div>
+            <button id="btn-copy-code" class="text-xs px-3 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-medium flex items-center gap-1.5 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+              <span id="copy-code-text">Copy Code</span>
+            </button>
+          </div>
+          <pre class="bg-zinc-950 p-3.5 rounded-lg text-xs font-mono text-zinc-300 overflow-x-auto border border-zinc-800 leading-relaxed max-h-64"><code id="code-display"></code></pre>
+        </div>
+
+        <!-- Quick SEO Recommendations Box -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-3 bg-zinc-900/40 border border-zinc-800/80 rounded-lg text-left">
+            <div class="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Title Length</div>
+            <div id="audit-title" class="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 50–60 chars optimal
+            </div>
+          </div>
+          <div class="p-3 bg-zinc-900/40 border border-zinc-800/80 rounded-lg text-left">
+            <div class="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Description</div>
+            <div id="audit-desc" class="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 120–160 chars optimal
+            </div>
+          </div>
+          <div class="p-3 bg-zinc-900/40 border border-zinc-800/80 rounded-lg text-left">
+            <div class="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-1">Aspect Ratio</div>
+            <div id="audit-ratio" class="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 1.91:1 (1200 &times; 630px)
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <footer class="border-t border-zinc-900 py-4 text-center text-xs text-zinc-500 font-mono">
+    Open Graph & Social Card Studio &bull; Zero external requests &bull; Zero telemetry &bull; Private in-browser tool
+  </footer>
+
+  <!-- Tool Logic -->
+  <script>
+    (function() {
+      // Elements
+      const elTitle = document.getElementById('meta-title');
+      const elDesc = document.getElementById('meta-desc');
+      const elUrl = document.getElementById('meta-url');
+      const elSiteName = document.getElementById('meta-sitename');
+      const elImage = document.getElementById('meta-image');
+      const elTwitterHandle = document.getElementById('meta-twitter-handle');
+      const elCardType = document.getElementById('meta-card-type');
+      const elOgType = document.getElementById('meta-og-type');
+      const elAuthor = document.getElementById('meta-author');
+      const fileUpload = document.getElementById('file-upload');
+      const btnClearImg = document.getElementById('btn-clear-img');
+
+      const titleCounter = document.getElementById('title-counter');
+      const descCounter = document.getElementById('desc-counter');
+      const valBadge = document.getElementById('validation-badge');
+      const auditTitle = document.getElementById('audit-title');
+      const auditDesc = document.getElementById('audit-desc');
+
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const previewCards = document.querySelectorAll('.preview-card');
+      const codeToggleBtn = document.getElementById('tab-code-toggle');
+      const codeExportPanel = document.getElementById('code-export-panel');
+      const codeDisplay = document.getElementById('code-display');
+      const langButtons = document.querySelectorAll('.lang-btn');
+      const btnCopyCode = document.getElementById('btn-copy-code');
+      const copyCodeText = document.getElementById('copy-code-text');
+
+      let currentLang = 'html';
+      let uploadedImageDataUrl = '';
+
+      // Default Presets
+      const PRESETS = {
+        saas: {
+          title: 'PulseKit — Zero-Lag Distributed Rate Limiter for Node & Edge',
+          desc: 'High-throughput sliding window rate limiting for modern serverless architectures. 100% memory-safe with zero Redis round-trip latency overhead.',
+          url: 'https://pulsekit.dev',
+          sitename: 'PulseKit Engine',
+          image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80',
+          twitterHandle: '@pulsekit_dev',
+          cardType: 'summary_large_image',
+          ogType: 'website',
+          author: 'PulseKit Core Team'
+        },
+        blog: {
+          title: 'Understanding Modern Event Loops: From Microtasks to OS Threads',
+          desc: 'A comprehensive deep dive into how asynchronous runtimes schedule promises, I/O polling, and threadpool handoffs with clear animated diagrams.',
+          url: 'https://bytejournal.io/posts/modern-event-loops',
+          sitename: 'ByteJournal',
+          image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
+          twitterHandle: '@bytejournal',
+          cardType: 'summary_large_image',
+          ogType: 'article',
+          author: 'Elena Vance'
+        }
+      };
+
+      function loadPreset(data) {
+        uploadedImageDataUrl = '';
+        elTitle.value = data.title;
+        elDesc.value = data.desc;
+        elUrl.value = data.url;
+        elSiteName.value = data.sitename;
+        elImage.value = data.image;
+        elTwitterHandle.value = data.twitterHandle;
+        elCardType.value = data.cardType;
+        elOgType.value = data.ogType;
+        elAuthor.value = data.author;
+        update();
+      }
+
+      function cleanDomain(urlStr) {
+        try {
+          const parsed = new URL(urlStr.startsWith('http') ? urlStr : 'https://' + urlStr);
+          return parsed.hostname;
+        } catch(e) {
+          return urlStr || 'example.com';
+        }
+      }
+
+      function update() {
+        const title = elTitle.value.trim() || 'Your Optimized Page Title Goes Here';
+        const desc = elDesc.value.trim() || 'Your high-converting metadata description will appear here inside preview snippets.';
+        const url = elUrl.value.trim() || 'https://example.com/article';
+        const domain = cleanDomain(url);
+        const sitename = elSiteName.value.trim() || domain;
+        const cardType = elCardType.value;
+        const imageUrl = uploadedImageDataUrl || elImage.value.trim();
+
+        // Counters & Audits
+        const titleLen = elTitle.value.length;
+        titleCounter.textContent = `${titleLen} / 60`;
+        if (titleLen > 65) {
+          titleCounter.className = 'font-mono text-rose-400 font-semibold';
+          auditTitle.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Too long (&gt;65 chars)';
+          auditTitle.className = 'text-xs text-rose-400 font-medium flex items-center gap-1.5';
+        } else if (titleLen < 30 && titleLen > 0) {
+          titleCounter.className = 'font-mono text-amber-400';
+          auditTitle.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> A bit short (&lt;30 chars)';
+          auditTitle.className = 'text-xs text-amber-400 font-medium flex items-center gap-1.5';
+        } else {
+          titleCounter.className = 'font-mono text-zinc-400';
+          auditTitle.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 50–60 chars optimal';
+          auditTitle.className = 'text-xs text-emerald-400 font-medium flex items-center gap-1.5';
+        }
+
+        const descLen = elDesc.value.length;
+        descCounter.textContent = `${descLen} / 160`;
+        if (descLen > 165) {
+          descCounter.className = 'font-mono text-rose-400 font-semibold';
+          auditDesc.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Too long (&gt;165 chars)';
+          auditDesc.className = 'text-xs text-rose-400 font-medium flex items-center gap-1.5';
+        } else if (descLen < 60 && descLen > 0) {
+          descCounter.className = 'font-mono text-amber-400';
+          auditDesc.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Short snippet (&lt;60 chars)';
+          auditDesc.className = 'text-xs text-amber-400 font-medium flex items-center gap-1.5';
+        } else {
+          descCounter.className = 'font-mono text-zinc-400';
+          auditDesc.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> 120–160 chars optimal';
+          auditDesc.className = 'text-xs text-emerald-400 font-medium flex items-center gap-1.5';
+        }
+
+        if (titleLen > 65 || descLen > 165) {
+          valBadge.textContent = 'Optimization warnings';
+          valBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+        } else {
+          valBadge.textContent = 'All checks passed';
+          valBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+        }
+
+        // Twitter Update
+        const twLargeBox = document.getElementById('tw-large-box');
+        const twLargeDetails = document.getElementById('tw-large-details');
+        const twSmallBox = document.getElementById('tw-small-box');
+        const twImgLarge = document.getElementById('tw-img-large');
+        const twImgPlaceholder = document.getElementById('tw-img-placeholder');
+        const twImgSmall = document.getElementById('tw-img-small');
+
+        if (cardType === 'summary') {
+          twLargeBox.classList.add('hidden');
+          twLargeDetails.classList.add('hidden');
+          twSmallBox.classList.remove('hidden');
+          document.getElementById('tw-small-domain').textContent = domain;
+          document.getElementById('tw-small-title').textContent = title;
+          document.getElementById('tw-small-desc').textContent = desc;
+          if (imageUrl) {
+            twImgSmall.src = imageUrl;
+            twImgSmall.classList.remove('hidden');
+          } else {
+            twImgSmall.classList.add('hidden');
+          }
+        } else {
+          twLargeBox.classList.remove('hidden');
+          twLargeDetails.classList.remove('hidden');
+          twSmallBox.classList.add('hidden');
+          document.getElementById('tw-domain-badge').textContent = domain;
+          document.getElementById('tw-site-label').textContent = `From ${domain}`;
+          document.getElementById('tw-title').textContent = title;
+          document.getElementById('tw-desc').textContent = desc;
+          if (imageUrl) {
+            twImgLarge.src = imageUrl;
+            twImgLarge.classList.remove('hidden');
+            twImgPlaceholder.classList.add('hidden');
+          } else {
+            twImgLarge.classList.add('hidden');
+            twImgPlaceholder.classList.remove('hidden');
+          }
+        }
+
+        // LinkedIn / FB Update
+        document.getElementById('li-title').textContent = title;
+        document.getElementById('li-domain').textContent = domain;
+        const liImg = document.getElementById('li-img');
+        const liPlaceholder = document.getElementById('li-img-placeholder');
+        if (imageUrl) {
+          liImg.src = imageUrl;
+          liImg.classList.remove('hidden');
+          liPlaceholder.classList.add('hidden');
+        } else {
+          liImg.classList.add('hidden');
+          liPlaceholder.classList.remove('hidden');
+        }
+
+        // Google SERP Update
+        document.getElementById('gg-sitename').textContent = sitename;
+        document.getElementById('gg-url').textContent = url.replace(/https?:\/\//, '').replace(/\//g, ' › ');
+        document.getElementById('gg-title').textContent = title;
+        document.getElementById('gg-desc').textContent = desc;
+
+        // Discord Update
+        document.getElementById('dc-sitename').textContent = sitename;
+        document.getElementById('dc-title').textContent = title;
+        document.getElementById('dc-desc').textContent = desc;
+        const dcImg = document.getElementById('dc-img');
+        const dcPlaceholder = document.getElementById('dc-placeholder');
+        if (imageUrl) {
+          dcImg.src = imageUrl;
+          dcImg.classList.remove('hidden');
+          dcPlaceholder.classList.add('hidden');
+        } else {
+          dcImg.classList.add('hidden');
+          dcPlaceholder.classList.remove('hidden');
+        }
+
+        // Slack Update
+        document.getElementById('slack-sitename').textContent = sitename;
+        document.getElementById('slack-title').textContent = title;
+        document.getElementById('slack-desc').textContent = desc;
+        const slackImg = document.getElementById('slack-img');
+        const slackPlaceholder = document.getElementById('slack-placeholder');
+        if (imageUrl) {
+          slackImg.src = imageUrl;
+          slackImg.classList.remove('hidden');
+          slackPlaceholder.classList.add('hidden');
+        } else {
+          slackImg.classList.add('hidden');
+          slackPlaceholder.classList.remove('hidden');
+        }
+
+        renderCode();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderCode() {
+        const title = elTitle.value.trim() || 'Your Page Title';
+        const desc = elDesc.value.trim() || 'Your page description';
+        const url = elUrl.value.trim() || 'https://example.com';
+        const sitename = elSiteName.value.trim() || 'My Website';
+        const imageUrl = uploadedImageDataUrl ? 'https://example.com/social-card.png' : (elImage.value.trim() || 'https://example.com/og-image.jpg');
+        const twitterHandle = elTwitterHandle.value.trim() || '@handle';
+        const cardType = elCardType.value;
+        const ogType = elOgType.value;
+        const author = elAuthor.value.trim() || '';
+
+        let output = '';
+
+        if (currentLang === 'html') {
+          output = `<!-- Primary Meta Tags -->
+<title>${title}</title>
+<meta name="title" content="${title}">
+<meta name="description" content="${desc}">
+<link rel="canonical" href="${url}">
+
+<!-- Open Graph / Facebook -->
+<meta property="og:type" content="${ogType}">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+<meta property="og:image" content="${imageUrl}">
+<meta property="og:site_name" content="${sitename}">
+
+<!-- Twitter -->
+<meta name="twitter:card" content="${cardType}">
+<meta name="twitter:url" content="${url}">
+<meta name="twitter:title" content="${title}">
+<meta name="twitter:description" content="${desc}">
+<meta name="twitter:image" content="${imageUrl}">
+<meta name="twitter:site" content="${twitterHandle}">
+<meta name="twitter:creator" content="${twitterHandle}">`;
+        } else if (currentLang === 'nextjs') {
+          output = `import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: '${title.replace(/'/g, "\\'")}',
+  description: '${desc.replace(/'/g, "\\'")}',
+  alternates: {
+    canonical: '${url}',
+  },
+  openGraph: {
+    title: '${title.replace(/'/g, "\\'")}',
+    description: '${desc.replace(/'/g, "\\'")}',
+    url: '${url}',
+    siteName: '${sitename.replace(/'/g, "\\'")}',
+    images: [
+      {
+        url: '${imageUrl}',
+        width: 1200,
+        height: 630,
+        alt: '${title.replace(/'/g, "\\'")}',
+      },
+    ],
+    type: '${ogType}',
+  },
+  twitter: {
+    card: '${cardType}',
+    title: '${title.replace(/'/g, "\\'")}',
+    description: '${desc.replace(/'/g, "\\'")}',
+    creator: '${twitterHandle}',
+    images: ['${imageUrl}'],
+  },
+};`;
+        } else if (currentLang === 'nuxt') {
+          output = `<script setup lang="ts">
+useSeoMeta({
+  title: '${title.replace(/'/g, "\\'")}',
+  ogTitle: '${title.replace(/'/g, "\\'")}',
+  description: '${desc.replace(/'/g, "\\'")}',
+  ogDescription: '${desc.replace(/'/g, "\\'")}',
+  ogImage: '${imageUrl}',
+  twitterCard: '${cardType}',
+  twitterSite: '${twitterHandle}',
+  twitterCreator: '${twitterHandle}',
+})
+</` + `script>`;
+        } else if (currentLang === 'jsonld') {
+          const schemaObj = {
+            "@context": "https://schema.org",
+            "@type": ogType === 'article' ? "Article" : "WebPage",
+            "name": title,
+            "headline": title,
+            "description": desc,
+            "url": url,
+            "image": imageUrl
+          };
+          if (author) {
+            schemaObj.author = {
+              "@type": "Person",
+              "name": author
+            };
+          }
+          output = `<script type="application/ld+json">
+` + JSON.stringify(schemaObj, null, 2) + `
+</` + `script>`;
+        }
+
+        codeDisplay.textContent = output;
+      }
+
+      // Tab Switcher for Previews
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          tabButtons.forEach(b => {
+            b.classList.remove('bg-zinc-800', 'text-white', 'shadow-sm');
+            b.classList.add('text-zinc-400');
+          });
+          btn.classList.remove('text-zinc-400');
+          btn.classList.add('bg-zinc-800', 'text-white', 'shadow-sm');
+
+          const target = btn.getAttribute('data-tab');
+          previewCards.forEach(c => c.classList.add('hidden'));
+          const activeView = document.getElementById(`view-${target}`);
+          if (activeView) activeView.classList.remove('hidden');
+        });
+      });
+
+      // Code Drawer Toggle
+      codeToggleBtn.addEventListener('click', () => {
+        const isHidden = codeExportPanel.classList.contains('hidden');
+        if (isHidden) {
+          codeExportPanel.classList.remove('hidden');
+          codeToggleBtn.classList.add('bg-emerald-800/60', 'text-white');
+        } else {
+          codeExportPanel.classList.add('hidden');
+          codeToggleBtn.classList.remove('bg-emerald-800/60', 'text-white');
+        }
+      });
+
+      // Framework Tabs for Code
+      langButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          langButtons.forEach(b => {
+            b.classList.remove('bg-zinc-800', 'text-zinc-100', 'font-medium');
+            b.classList.add('text-zinc-400');
+          });
+          btn.classList.remove('text-zinc-400');
+          btn.classList.add('bg-zinc-800', 'text-zinc-100', 'font-medium');
+          currentLang = btn.getAttribute('data-lang');
+          renderCode();
+        });
+      });
+
+      // Copy to Clipboard
+      btnCopyCode.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(codeDisplay.textContent);
+          copyCodeText.textContent = 'Copied!';
+          setTimeout(() => { copyCodeText.textContent = 'Copy Code'; }, 1800);
+        } catch(e) {
+          copyCodeText.textContent = 'Failed';
+        }
+      });
+
+      // File Upload Reader
+      fileUpload.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (evt) => {
+            uploadedImageDataUrl = evt.target.result;
+            elImage.value = '';
+            update();
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+
+      btnClearImg.addEventListener('click', () => {
+        uploadedImageDataUrl = '';
+        elImage.value = '';
+        fileUpload.value = '';
+        update();
+      });
+
+      // Preset triggers
+      document.getElementById('btn-preset-saas').addEventListener('click', () => loadPreset(PRESETS.saas));
+      document.getElementById('btn-preset-blog').addEventListener('click', () => loadPreset(PRESETS.blog));
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        uploadedImageDataUrl = '';
+        elTitle.value = '';
+        elDesc.value = '';
+        elUrl.value = '';
+        elSiteName.value = '';
+        elImage.value = '';
+        elTwitterHandle.value = '';
+        elCardType.value = 'summary_large_image';
+        elOgType.value = 'website';
+        elAuthor.value = '';
+        update();
+      });
+
+      // Live input listeners
+      [elTitle, elDesc, elUrl, elSiteName, elImage, elTwitterHandle, elCardType, elOgType, elAuthor].forEach(input => {
+        input.addEventListener('input', update);
+        input.addEventListener('change', update);
+      });
+
+      // Init with SaaS preset
+      loadPreset(PRESETS.saas);
+    })();
+  </script>
+</body>
+</html>
