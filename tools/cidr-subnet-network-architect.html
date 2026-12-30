@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CIDR Subnet Architect & VPC Planner — Zero-Sub Toolbox</title>
+  <meta name="description" content="Interactive IPv4 CIDR subnet calculator, VLSM partition slicer, and cloud VPC planner. Calculate usable IP ranges, wildcard masks, binary bitmaps, and export Terraform, AWS, and Cisco configurations locally." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    input[type="range"]::-webkit-slider-thumb {
+      accent-color: #10b981;
+    }
+    .bit-net { background-color: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+    .bit-host { background-color: rgba(39, 39, 42, 0.6); color: #a1a1aa; border-color: rgba(63, 63, 70, 0.5); }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-emerald-500/30 selection:text-emerald-300">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800 bg-zinc-900/60 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:underline">← Back to Toolbox</a>
+      <span class="text-xs font-mono px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-400">100% Client-Side Engine</span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- Title Area -->
+    <div>
+      <div class="flex items-center space-x-2 text-emerald-400 text-xs font-mono uppercase tracking-wider mb-1">
+        <span>Infrastructure & Cloud Networking</span>
+        <span>•</span>
+        <span>RFC 1918 & 4632</span>
+      </div>
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-50">CIDR Subnet Architect & VPC Planner</h1>
+      <p class="text-zinc-400 mt-2 text-sm sm:text-base max-w-3xl">
+        Real-time IPv4 supernetting, variable-length subnet masking (VLSM), IP collision testing, and infrastructure-as-code generator without cloud telemetry or data leaks.
+      </p>
+    </div>
+
+    <!-- Quick Presets -->
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <span class="text-zinc-500 font-medium">Quick Presets:</span>
+      <button onclick="applyPreset('10.0.0.0/16')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition font-mono">10.0.0.0/16 (Corporate VPC)</button>
+      <button onclick="applyPreset('172.31.0.0/16')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition font-mono">172.31.0.0/16 (AWS Default)</button>
+      <button onclick="applyPreset('192.168.1.0/24')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition font-mono">192.168.1.0/24 (Home / SOHO)</button>
+      <button onclick="applyPreset('100.64.0.0/10')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition font-mono">100.64.0.0/10 (CGNAT Carrier)</button>
+      <button onclick="applyPreset('172.17.0.0/16')" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition font-mono">172.17.0.0/16 (Docker Bridge)</button>
+    </div>
+
+    <!-- Input Control Panel -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-lg space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <!-- IP Input -->
+        <div class="md:col-span-5 space-y-2">
+          <label for="ipInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">IPv4 Address</label>
+          <div class="relative">
+            <input type="text" id="ipInput" value="10.0.0.0" spellcheck="false" placeholder="e.g. 192.168.1.0" class="w-full bg-zinc-950 border border-zinc-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-lg px-3.5 py-2.5 font-mono text-zinc-100 text-base outline-none transition" />
+            <span id="ipValidationIcon" class="absolute right-3 top-3 text-emerald-400 text-sm hidden">✓</span>
+          </div>
+        </div>
+
+        <!-- Prefix Slider & Number -->
+        <div class="md:col-span-7 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="prefixSlider" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Subnet Mask Bits (CIDR)</label>
+            <span class="text-xs font-mono font-bold text-emerald-400 bg-emerald-950/60 border border-emerald-800/60 px-2 py-0.5 rounded" id="prefixDisplay">/16</span>
+          </div>
+          <div class="flex items-center space-x-4">
+            <input type="range" id="prefixSlider" min="0" max="32" value="16" class="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-emerald-500" />
+            <select id="prefixSelect" class="bg-zinc-950 border border-zinc-700 text-zinc-200 text-sm rounded-lg px-2.5 py-2 font-mono outline-none focus:border-emerald-500"></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="errorMessage" class="hidden bg-red-950/50 border border-red-800/80 text-red-300 text-xs px-3.5 py-2.5 rounded-lg font-mono"></div>
+    </div>
+
+    <!-- Metric Cards Grid -->
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-zinc-900 border border-zinc-800/80 p-3.5 rounded-xl flex flex-col justify-between">
+        <span class="text-xs text-zinc-400 uppercase tracking-wider font-medium">Network ID</span>
+        <div class="font-mono text-emerald-400 font-semibold text-sm sm:text-base mt-1 truncate" id="valNetwork">-</div>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800/80 p-3.5 rounded-xl flex flex-col justify-between">
+        <span class="text-xs text-zinc-400 uppercase tracking-wider font-medium">Broadcast IP</span>
+        <div class="font-mono text-zinc-200 font-semibold text-sm sm:text-base mt-1 truncate" id="valBroadcast">-</div>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800/80 p-3.5 rounded-xl flex flex-col justify-between">
+        <span class="text-xs text-zinc-400 uppercase tracking-wider font-medium">Subnet Mask</span>
+        <div class="font-mono text-zinc-200 font-semibold text-sm sm:text-base mt-1 truncate" id="valNetmask">-</div>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800/80 p-3.5 rounded-xl flex flex-col justify-between">
+        <span class="text-xs text-zinc-400 uppercase tracking-wider font-medium">Wildcard Mask</span>
+        <div class="font-mono text-zinc-400 font-semibold text-sm sm:text-base mt-1 truncate" id="valWildcard">-</div>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800/80 p-3.5 rounded-xl flex flex-col justify-between">
+        <span class="text-xs text-zinc-400 uppercase tracking-wider font-medium">Usable Hosts</span>
+        <div class="font-mono text-emerald-400 font-bold text-sm sm:text-base mt-1 truncate" id="valUsableHosts">-</div>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800/80 p-3.5 rounded-xl flex flex-col justify-between">
+        <span class="text-xs text-zinc-400 uppercase tracking-wider font-medium">Scope / Class</span>
+        <div class="font-mono text-zinc-300 font-semibold text-xs sm:text-sm mt-1 truncate" id="valScope">-</div>
+      </div>
+    </div>
+
+    <!-- Usable Range & Bit visualization -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Extended Details & Usable Range -->
+      <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4">
+        <h2 class="text-sm font-semibold tracking-wide text-zinc-200 uppercase flex items-center justify-between">
+          <span>Host Range & Scope</span>
+          <button onclick="copyText(document.getElementById('valFullRange').innerText, 'Host Range copied!')" class="text-xs normal-case text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1 font-mono">Copy Range</button>
+        </h2>
+        <div class="space-y-3 text-xs">
+          <div class="bg-zinc-950 p-3 rounded-lg border border-zinc-800">
+            <div class="text-zinc-500 mb-0.5">First Usable Host:</div>
+            <div class="font-mono text-emerald-400 font-semibold text-sm" id="valFirstHost">-</div>
+          </div>
+          <div class="bg-zinc-950 p-3 rounded-lg border border-zinc-800">
+            <div class="text-zinc-500 mb-0.5">Last Usable Host:</div>
+            <div class="font-mono text-emerald-400 font-semibold text-sm" id="valLastHost">-</div>
+          </div>
+          <div class="bg-zinc-950 p-3 rounded-lg border border-zinc-800">
+            <div class="text-zinc-500 mb-0.5">Full Range:</div>
+            <div class="font-mono text-zinc-300 font-medium text-xs break-all" id="valFullRange">-</div>
+          </div>
+          <div class="pt-1 flex items-center justify-between text-zinc-400">
+            <span>Total Addresses:</span>
+            <span class="font-mono text-zinc-200 font-semibold" id="valTotalHosts">-</span>
+          </div>
+          <div class="flex items-center justify-between text-zinc-400">
+            <span>AWS Usable (reserves 5 IPs):</span>
+            <span class="font-mono text-zinc-300 font-semibold" id="valAwsUsable">-</span>
+          </div>
+          <div class="flex items-center justify-between text-zinc-400">
+            <span>Hex Mask:</span>
+            <span class="font-mono text-zinc-300" id="valHexMask">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: 32-Bit Binary Visualizer -->
+      <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold tracking-wide text-zinc-200 uppercase">32-Bit Address Bitmap</h2>
+            <div class="flex items-center gap-3 text-xs">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/30 border border-emerald-400/60"></span> <span class="text-zinc-400">Network Bits</span></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-zinc-800 border border-zinc-700"></span> <span class="text-zinc-400">Host Bits</span></span>
+            </div>
+          </div>
+          <p class="text-xs text-zinc-400 mb-4">
+            Visual decomposition of network routing prefix versus host address space.
+          </p>
+          <div id="binaryContainer" class="space-y-2"></div>
+        </div>
+
+        <!-- IP Membership & Overlap Quick-Test -->
+        <div class="border-t border-zinc-800/80 pt-4 mt-4">
+          <label for="testIpInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">IP Membership Test</label>
+          <div class="flex gap-2">
+            <input type="text" id="testIpInput" placeholder="Test an IP (e.g. 10.0.12.45)" class="flex-1 bg-zinc-950 border border-zinc-700 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 rounded-lg px-3 py-1.5 font-mono text-xs text-zinc-100 outline-none" />
+            <button onclick="testIpInclusion()" class="bg-zinc-800 hover:bg-zinc-700 text-zinc-200 px-4 py-1.5 rounded-lg text-xs font-medium transition">Check</button>
+          </div>
+          <div id="membershipResult" class="mt-2 text-xs font-mono hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subnet Partition Slicer (VLSM) -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4 shadow-lg">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-zinc-100">VLSM Subnet Slicer</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">Divide this CIDR into smaller subnets for public/private tiers, Kubernetes pods, or VPC availability zones.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-zinc-400">Split into prefix:</span>
+          <select id="subdivideSelect" class="bg-zinc-950 border border-zinc-700 text-emerald-400 font-mono text-xs rounded-lg px-3 py-1.5 outline-none focus:border-emerald-500" onchange="generateSubnets()"></select>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-zinc-800 rounded-lg">
+        <table class="w-full text-left text-xs font-mono">
+          <thead class="bg-zinc-950/80 text-zinc-400 uppercase border-b border-zinc-800 text-[11px]">
+            <tr>
+              <th class="py-2.5 px-3">#</th>
+              <th class="py-2.5 px-3">Subnet CIDR</th>
+              <th class="py-2.5 px-3">Netmask</th>
+              <th class="py-2.5 px-3">Usable Range</th>
+              <th class="py-2.5 px-3">Broadcast</th>
+              <th class="py-2.5 px-3 text-right">Usable Hosts</th>
+              <th class="py-2.5 px-3 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="subnetsTableBody" class="divide-y divide-zinc-800/60 text-zinc-300"></tbody>
+        </table>
+      </div>
+      <div id="subnetsNote" class="text-xs text-zinc-500 font-mono text-right"></div>
+    </div>
+
+    <!-- IaC & Network Config Exporter -->
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-zinc-100">DevOps & Infrastructure-as-Code Export</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">Ready-to-use syntax for Terraform, CloudFormation, Cisco ACLs, and JSON schemas.</p>
+        </div>
+        <div class="flex gap-1.5 bg-zinc-950 p-1 rounded-lg border border-zinc-800 self-start sm:self-auto">
+          <button onclick="setExportFormat('terraform')" id="btnFormatTerraform" class="px-2.5 py-1 text-xs rounded font-medium bg-zinc-800 text-emerald-400">Terraform</button>
+          <button onclick="setExportFormat('cisco')" id="btnFormatCisco" class="px-2.5 py-1 text-xs rounded font-medium text-zinc-400 hover:text-white">Cisco IOS</button>
+          <button onclick="setExportFormat('json')" id="btnFormatJson" class="px-2.5 py-1 text-xs rounded font-medium text-zinc-400 hover:text-white">JSON</button>
+          <button onclick="setExportFormat('csv')" id="btnFormatCsv" class="px-2.5 py-1 text-xs rounded font-medium text-zinc-400 hover:text-white">CSV</button>
+        </div>
+      </div>
+
+      <div class="relative">
+        <pre id="exportOutput" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-4 font-mono text-xs text-zinc-300 overflow-x-auto max-h-64 leading-relaxed"></pre>
+        <button onclick="copyText(document.getElementById('exportOutput').innerText, 'Configuration copied to clipboard!')" class="absolute top-3 right-3 bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 text-xs px-3 py-1.5 rounded font-mono transition flex items-center gap-1.5 backdrop-blur">
+          <span>Copy Config</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-12 opacity-0 transition-all duration-200 bg-emerald-950 border border-emerald-600 text-emerald-200 text-xs font-mono px-4 py-2.5 rounded-lg shadow-xl pointer-events-none"></div>
+
+  <!-- Script Section -->
+  <script>
+    // Global State
+    let currentIp = '10.0.0.0';
+    let currentPrefix = 16;
+    let currentExportFormat = 'terraform';
+
+    // Populate prefix dropdown
+    const prefixSelect = document.getElementById('prefixSelect');
+    for (let i = 0; i <= 32; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = `/${i} (${formatNumber(getUsableHosts(i))} usable)`;
+      prefixSelect.appendChild(opt);
+    }
+
+    // Numeric Helper
+    function formatNumber(num) {
+      return new Intl.NumberFormat().format(num);
+    }
+
+    // Bitwise Arithmetic IP Helpers
+    function ipToUint(ip) {
+      const parts = ip.split('.').map(p => parseInt(p, 10));
+      if (parts.length !== 4 || parts.some(p => isNaN(p) || p < 0 || p > 255)) return null;
+      return (((parts[0] << 24) >>> 0) + ((parts[1] << 16) >>> 0) + ((parts[2] << 8) >>> 0) + (parts[3] >>> 0)) >>> 0;
+    }
+
+    function uintToIp(uint) {
+      return [
+        (uint >>> 24) & 255,
+        (uint >>> 16) & 255,
+        (uint >>> 8) & 255,
+        uint & 255
+      ].join('.');
+    }
+
+    function maskFromPrefix(prefix) {
+      if (prefix === 0) return 0;
+      return ((0xFFFFFFFF << (32 - prefix)) >>> 0);
+    }
+
+    function getTotalHosts(prefix) {
+      if (prefix === 32) return 1;
+      return Math.pow(2, 32 - prefix);
+    }
+
+    function getUsableHosts(prefix) {
+      if (prefix === 32) return 1;
+      if (prefix === 31) return 2;
+      return Math.max(0, Math.pow(2, 32 - prefix) - 2);
+    }
+
+    function getIpClassAndScope(ipUint) {
+      const firstOctet = (ipUint >>> 24) & 255;
+      const secondOctet = (ipUint >>> 16) & 255;
+
+      let ipClass = 'Class A';
+      if (firstOctet >= 128 && firstOctet <= 191) ipClass = 'Class B';
+      else if (firstOctet >= 192 && firstOctet <= 223) ipClass = 'Class C';
+      else if (firstOctet >= 224 && firstOctet <= 239) ipClass = 'Class D (Multicast)';
+      else if (firstOctet >= 240 && firstOctet <= 255) ipClass = 'Class E (Experimental)';
+
+      let scope = 'Public Internet';
+      if (firstOctet === 10) scope = 'RFC 1918 Private (10/8)';
+      else if (firstOctet === 172 && secondOctet >= 16 && secondOctet <= 31) scope = 'RFC 1918 Private (172.16/12)';
+      else if (firstOctet === 192 && secondOctet === 168) scope = 'RFC 1918 Private (192.168/16)';
+      else if (firstOctet === 127) scope = 'RFC 1122 Loopback (127/8)';
+      else if (firstOctet === 169 && secondOctet === 254) scope = 'RFC 3927 Link-Local (169.254/16)';
+      else if (firstOctet === 100 && secondOctet >= 64 && secondOctet <= 127) scope = 'RFC 6598 CGNAT (100.64/10)';
+      else if (firstOctet >= 224 && firstOctet <= 239) scope = 'Multicast Range';
+      else if (firstOctet === 0) scope = 'This Network (0/8)';
+
+      return { ipClass, scope };
+    }
+
+    // Main Calculator Runner
+    function recalculate() {
+      const errorEl = document.getElementById('errorMessage');
+      const validIcon = document.getElementById('ipValidationIcon');
+      const inputStr = document.getElementById('ipInput').value.trim();
+
+      // Parse if CIDR format was pasted in IP box (e.g., 192.168.0.1/20)
+      if (inputStr.includes('/')) {
+        const [pIp, pPrefix] = inputStr.split('/');
+        const parsedP = parseInt(pPrefix, 10);
+        if (!isNaN(parsedP) && parsedP >= 0 && parsedP <= 32) {
+          currentPrefix = parsedP;
+          document.getElementById('prefixSlider').value = currentPrefix;
+          document.getElementById('prefixSelect').value = currentPrefix;
+          document.getElementById('prefixDisplay').textContent = `/${currentPrefix}`;
+        }
+        currentIp = pIp.trim();
+        document.getElementById('ipInput').value = currentIp;
+      } else {
+        currentIp = inputStr;
+      }
+
+      const ipUint = ipToUint(currentIp);
+      if (ipUint === null) {
+        errorEl.textContent = 'Invalid IPv4 address format. Please provide a standard 4-octet address (e.g. 10.0.0.0).';
+        errorEl.classList.remove('hidden');
+        validIcon.classList.add('hidden');
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+      validIcon.classList.remove('hidden');
+
+      const maskUint = maskFromPrefix(currentPrefix);
+      const networkUint = (ipUint & maskUint) >>> 0;
+      const broadcastUint = (networkUint | (~maskUint >>> 0)) >>> 0;
+      const wildcardUint = (~maskUint) >>> 0;
+
+      const totalHosts = getTotalHosts(currentPrefix);
+      const usableHosts = getUsableHosts(currentPrefix);
+      
+      let firstHostUint, lastHostUint;
+      if (currentPrefix === 32) {
+        firstHostUint = networkUint;
+        lastHostUint = networkUint;
+      } else if (currentPrefix === 31) {
+        firstHostUint = networkUint;
+        lastHostUint = broadcastUint;
+      } else {
+        firstHostUint = (networkUint + 1) >>> 0;
+        lastHostUint = (broadcastUint - 1) >>> 0;
+      }
+
+      const netmaskStr = uintToIp(maskUint);
+      const wildcardStr = uintToIp(wildcardUint);
+      const networkStr = uintToIp(networkUint);
+      const broadcastStr = uintToIp(broadcastUint);
+      const firstHostStr = uintToIp(firstHostUint);
+      const lastHostStr = uintToIp(lastHostUint);
+
+      const { ipClass, scope } = getIpClassAndScope(networkUint);
+
+      // Populate Metrics
+      document.getElementById('valNetwork').textContent = `${networkStr}/${currentPrefix}`;
+      document.getElementById('valBroadcast').textContent = broadcastStr;
+      document.getElementById('valNetmask').textContent = netmaskStr;
+      document.getElementById('valWildcard').textContent = wildcardStr;
+      document.getElementById('valUsableHosts').textContent = formatNumber(usableHosts);
+      document.getElementById('valScope').textContent = scope;
+      document.getElementById('valFirstHost').textContent = firstHostStr;
+      document.getElementById('valLastHost').textContent = lastHostStr;
+      document.getElementById('valFullRange').textContent = `${firstHostStr} — ${lastHostStr}`;
+      document.getElementById('valTotalHosts').textContent = formatNumber(totalHosts);
+      
+      // AWS reserves 5 IPs: .0 (Net), .1 (Router), .2 (DNS), .3 (Future), .255 (Bcast)
+      const awsUsable = currentPrefix <= 28 ? Math.max(0, totalHosts - 5) : 0;
+      document.getElementById('valAwsUsable').textContent = `${formatNumber(awsUsable)} IPs`;
+      document.getElementById('valHexMask').textContent = '0x' + maskUint.toString(16).toUpperCase().padStart(8, '0');
+
+      // Render Bit Map
+      renderBitmap(networkUint, currentPrefix);
+
+      // Populate Subnet Slicer Dropdown Options
+      updateSubdivideOptions(currentPrefix);
+      generateSubnets();
+
+      // Refresh IaC export
+      renderExport(networkStr, currentPrefix, netmaskStr, firstHostStr, lastHostStr, wildcardStr);
+    }
+
+    // Render 32-bit Interactive Bitmap
+    function renderBitmap(networkUint, prefix) {
+      const container = document.getElementById('binaryContainer');
+      container.innerHTML = '';
+
+      const fullBin = networkUint.toString(2).padStart(32, '0');
+      const octets = [
+        fullBin.slice(0, 8),
+        fullBin.slice(8, 16),
+        fullBin.slice(16, 24),
+        fullBin.slice(24, 32)
+      ];
+
+      const row = document.createElement('div');
+      row.className = 'grid grid-cols-4 gap-2 text-center font-mono';
+
+      octets.forEach((oct, octIdx) => {
+        const octCol = document.createElement('div');
+        octCol.className = 'bg-zinc-950 p-2 rounded-lg border border-zinc-800';
+        
+        const valDec = parseInt(oct, 2);
+        const octLabel = document.createElement('div');
+        octLabel.className = 'text-[10px] text-zinc-500 mb-1 flex justify-between px-1';
+        octLabel.innerHTML = `<span>Octet ${octIdx + 1}</span><span class="text-zinc-400">${valDec}</span>`;
+        octCol.appendChild(octLabel);
+
+        const bitsContainer = document.createElement('div');
+        bitsContainer.className = 'flex justify-center gap-0.5 sm:gap-1';
+
+        for (let b = 0; b < 8; b++) {
+          const globalBitIdx = octIdx * 8 + b;
+          const bitSpan = document.createElement('span');
+          const isNet = globalBitIdx < prefix;
+          bitSpan.className = `w-5 h-6 flex items-center justify-center rounded border text-xs font-semibold ${isNet ? 'bit-net' : 'bit-host'}`;
+          bitSpan.textContent = oct[b];
+          bitSpan.title = `Bit ${globalBitIdx + 1}: ${isNet ? 'Network bit' : 'Host bit'}`;
+          bitsContainer.appendChild(bitSpan);
+        }
+
+        octCol.appendChild(bitsContainer);
+        row.appendChild(octCol);
+      });
+
+      container.appendChild(row);
+    }
+
+    // Subdivider Logic
+    function updateSubdivideOptions(currentP) {
+      const subdivideSelect = document.getElementById('subdivideSelect');
+      const prevVal = parseInt(subdivideSelect.value, 10);
+      subdivideSelect.innerHTML = '';
+
+      if (currentP >= 32) {
+        const opt = document.createElement('option');
+        opt.value = 32;
+        opt.textContent = 'Cannot subdivide /32';
+        subdivideSelect.appendChild(opt);
+        return;
+      }
+
+      for (let p = currentP + 1; p <= Math.min(32, currentP + 8); p++) {
+        const count = Math.pow(2, p - currentP);
+        const opt = document.createElement('option');
+        opt.value = p;
+        opt.textContent = `/${p} → ${formatNumber(count)} subnets (${formatNumber(getUsableHosts(p))} hosts/ea)`;
+        subdivideSelect.appendChild(opt);
+      }
+
+      // Retain previous target prefix if valid
+      if (prevVal > currentP && prevVal <= Math.min(32, currentP + 8)) {
+        subdivideSelect.value = prevVal;
+      }
+    }
+
+    function generateSubnets() {
+      const tbody = document.getElementById('subnetsTableBody');
+      const noteEl = document.getElementById('subnetsNote');
+      tbody.innerHTML = '';
+
+      const subPrefix = parseInt(document.getElementById('subdivideSelect').value, 10);
+      if (isNaN(subPrefix) || subPrefix <= currentPrefix) {
+        noteEl.textContent = 'Select a deeper prefix to partition.';
+        return;
+      }
+
+      const ipUint = ipToUint(currentIp);
+      const parentNetworkUint = (ipUint & maskFromPrefix(currentPrefix)) >>> 0;
+      const count = Math.pow(2, subPrefix - currentPrefix);
+      const step = Math.pow(2, 32 - subPrefix);
+      const subMaskStr = uintToIp(maskFromPrefix(subPrefix));
+
+      const maxRender = 128;
+      const displayCount = Math.min(count, maxRender);
+
+      for (let i = 0; i < displayCount; i++) {
+        const subNetUint = (parentNetworkUint + (i * step)) >>> 0;
+        const subBcastUint = (subNetUint + step - 1) >>> 0;
+        const subNetStr = uintToIp(subNetUint);
+        const subBcastStr = uintToIp(subBcastUint);
+
+        let fHostStr, lHostStr;
+        if (subPrefix === 32) {
+          fHostStr = subNetStr; lHostStr = subNetStr;
+        } else if (subPrefix === 31) {
+          fHostStr = subNetStr; lHostStr = subBcastStr;
+        } else {
+          fHostStr = uintToIp((subNetUint + 1) >>> 0);
+          lHostStr = uintToIp((subBcastUint - 1) >>> 0);
+        }
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-zinc-800/40 transition-colors';
+        tr.innerHTML = `
+          <td class="py-2 px-3 text-zinc-500 font-mono">#${i + 1}</td>
+          <td class="py-2 px-3 text-emerald-400 font-semibold font-mono">${subNetStr}/${subPrefix}</td>
+          <td class="py-2 px-3 text-zinc-400">${subMaskStr}</td>
+          <td class="py-2 px-3 text-zinc-300">${fHostStr} – ${lHostStr}</td>
+          <td class="py-2 px-3 text-zinc-400">${subBcastStr}</td>
+          <td class="py-2 px-3 text-right text-emerald-400 font-semibold">${formatNumber(getUsableHosts(subPrefix))}</td>
+          <td class="py-2 px-3 text-center">
+            <button onclick="applyPreset('${subNetStr}/${subPrefix}')" class="text-xs text-zinc-400 hover:text-emerald-300 underline font-sans">Load</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+
+      if (count > maxRender) {
+        noteEl.textContent = `Showing first ${maxRender} of ${formatNumber(count)} total partitioned subnets.`;
+      } else {
+        noteEl.textContent = `Showing all ${count} partitioned /${subPrefix} subnets.`;
+      }
+    }
+
+    // Test IP Inclusion in current CIDR
+    function testIpInclusion() {
+      const testInput = document.getElementById('testIpInput').value.trim();
+      const resultEl = document.getElementById('membershipResult');
+      resultEl.classList.remove('hidden', 'text-emerald-400', 'text-red-400');
+
+      const testUint = ipToUint(testInput);
+      if (testUint === null) {
+        resultEl.classList.add('text-red-400');
+        resultEl.textContent = '❌ Invalid IP format to test.';
+        return;
+      }
+
+      const parentMaskUint = maskFromPrefix(currentPrefix);
+      const parentNetworkUint = (ipToUint(currentIp) & parentMaskUint) >>> 0;
+      const testNetworkUint = (testUint & parentMaskUint) >>> 0;
+
+      const isMember = parentNetworkUint === testNetworkUint;
+      if (isMember) {
+        resultEl.classList.add('text-emerald-400');
+        resultEl.textContent = `✓ MATCH: ${testInput} is INSIDE ${uintToIp(parentNetworkUint)}/${currentPrefix}`;
+      } else {
+        resultEl.classList.add('text-red-400');
+        resultEl.textContent = `✗ OUTSIDE: ${testInput} does NOT belong to ${uintToIp(parentNetworkUint)}/${currentPrefix}`;
+      }
+    }
+
+    // Format Switcher for IaC Output
+    function setExportFormat(fmt) {
+      currentExportFormat = fmt;
+      const buttons = {
+        terraform: document.getElementById('btnFormatTerraform'),
+        cisco: document.getElementById('btnFormatCisco'),
+        json: document.getElementById('btnFormatJson'),
+        csv: document.getElementById('btnFormatCsv')
+      };
+
+      Object.keys(buttons).forEach(key => {
+        if (key === fmt) {
+          buttons[key].className = 'px-2.5 py-1 text-xs rounded font-medium bg-zinc-800 text-emerald-400';
+        } else {
+          buttons[key].className = 'px-2.5 py-1 text-xs rounded font-medium text-zinc-400 hover:text-white';
+        }
+      });
+
+      recalculate();
+    }
+
+    function renderExport(netStr, prefix, netmaskStr, fHostStr, lHostStr, wildcardStr) {
+      const outEl = document.getElementById('exportOutput');
+      const cidr = `${netStr}/${prefix}`;
+
+      if (currentExportFormat === 'terraform') {
+        outEl.textContent = `# AWS VPC and Subnet Configuration\nresource "aws_vpc" "primary_vpc" {\n  cidr_block           = "${cidr}"\n  enable_dns_hostnames = true\n  enable_dns_support   = true\n\n  tags = {\n    Name        = "vpc-${netStr.replace(/\./g, '-')}-${prefix}"\n    Environment = "production"\n  }\n}\n\nresource "aws_subnet" "public_tier" {\n  vpc_id                  = aws_vpc.primary_vpc.id\n  cidr_block              = "${cidr}"\n  map_public_ip_on_launch = true\n\n  tags = {\n    Name = "subnet-${netStr.replace(/\./g, '-')}-${prefix}"\n  }\n}`;
+      } else if (currentExportFormat === 'cisco') {
+        outEl.textContent = `! Cisco IOS Interface & ACL Syntax\ninterface GigabitEthernet0/0/0\n description Primary Routed Subnet\n ip address ${netStr} ${netmaskStr}\n no shutdown\nexit\n\n! Cisco Wildcard Access-List Match Example\naccess-list 100 permit ip ${netStr} ${wildcardStr} any`;
+      } else if (currentExportFormat === 'json') {
+        const obj = {
+          cidr: cidr,
+          network_address: netStr,
+          prefix: prefix,
+          netmask: netmaskStr,
+          wildcard_mask: wildcardStr,
+          first_usable_host: fHostStr,
+          last_usable_host: lHostStr,
+          total_addresses: getTotalHosts(prefix),
+          usable_hosts: getUsableHosts(prefix)
+        };
+        outEl.textContent = JSON.stringify(obj, null, 2);
+      } else if (currentExportFormat === 'csv') {
+        outEl.textContent = `CIDR,NetworkAddress,Netmask,Wildcard,FirstUsable,LastUsable,TotalHosts,UsableHosts\n"${cidr}","${netStr}","${netmaskStr}","${wildcardStr}","${fHostStr}","${lHostStr}",${getTotalHosts(prefix)},${getUsableHosts(prefix)}`;
+      }
+    }
+
+    // Quick Apply Preset
+    function applyPreset(cidr) {
+      const [ip, p] = cidr.split('/');
+      currentIp = ip;
+      currentPrefix = parseInt(p, 10);
+      document.getElementById('ipInput').value = currentIp;
+      document.getElementById('prefixSlider').value = currentPrefix;
+      document.getElementById('prefixSelect').value = currentPrefix;
+      document.getElementById('prefixDisplay').textContent = `/${currentPrefix}`;
+      recalculate();
+      showToast(`Loaded ${cidr}`);
+    }
+
+    // Toast & Clipboard Helpers
+    function copyText(str, msg = 'Copied to clipboard!') {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(str).then(() => {
+        showToast(msg);
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-12');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-12');
+      }, 2200);
+    }
+
+    // Event Listeners
+    document.getElementById('ipInput').addEventListener('input', recalculate);
+    
+    document.getElementById('prefixSlider').addEventListener('input', (e) => {
+      currentPrefix = parseInt(e.target.value, 10);
+      document.getElementById('prefixSelect').value = currentPrefix;
+      document.getElementById('prefixDisplay').textContent = `/${currentPrefix}`;
+      recalculate();
+    });
+
+    document.getElementById('prefixSelect').addEventListener('change', (e) => {
+      currentPrefix = parseInt(e.target.value, 10);
+      document.getElementById('prefixSlider').value = currentPrefix;
+      document.getElementById('prefixDisplay').textContent = `/${currentPrefix}`;
+      recalculate();
+    });
+
+    document.getElementById('testIpInput').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') testIpInclusion();
+    });
+
+    // Initial Execution
+    recalculate();
+  </script>
+</body>
+</html>

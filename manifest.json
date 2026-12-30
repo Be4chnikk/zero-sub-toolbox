@@ -1,5 +1,10 @@
 [
   {
+    "slug": "cidr-subnet-network-architect",
+    "title": "CIDR Subnet Architect & VPC Planner — Zero-Sub Toolbox",
+    "description": "Interactive IPv4 CIDR subnet calculator, VLSM partition slicer, and cloud VPC planner. Calculate usable IP ranges, wildcard masks, binary bitmaps, and export Terraform, AWS, and Cisco configurations locally."
+  },
+  {
     "slug": "url-utm-campaign-builder",
     "title": "URL UTM Campaign Builder & Link Sanitizer",
     "description": "Build, validate, and sanitize clean marketing campaign URLs with custom UTM parameters locally in your browser. Zero data sent to servers."
