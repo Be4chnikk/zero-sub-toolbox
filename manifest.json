@@ -1,5 +1,10 @@
 [
   {
+    "slug": "llms-txt-architect",
+    "title": "llms.txt Architect & Markdown Context Generator — Zero-Sub Toolbox",
+    "description": "Generate, validate, and optimize llms.txt and llms-full.txt files according to the llmstxt.org specification for LLM crawlers, Claude, and AI context ingestion."
+  },
+  {
     "slug": "schema-jsonld-rich-snippets-studio",
     "title": "JSON-LD Schema Generator & Google Rich Snippets Studio — Structured Data Architect",
     "description": "Generate, validate, and preview Schema.org JSON-LD structured data in real-time. Simulate Google SERP rich snippets for Product, FAQ, Article, Software, LocalBusiness, and HowTo without subscription fees."
