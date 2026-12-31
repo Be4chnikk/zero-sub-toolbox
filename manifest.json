@@ -1,5 +1,10 @@
 [
   {
+    "slug": "schema-jsonld-rich-snippets-studio",
+    "title": "JSON-LD Schema Generator & Google Rich Snippets Studio — Structured Data Architect",
+    "description": "Generate, validate, and preview Schema.org JSON-LD structured data in real-time. Simulate Google SERP rich snippets for Product, FAQ, Article, Software, LocalBusiness, and HowTo without subscription fees."
+  },
+  {
     "slug": "robots-txt-ai-crawler-architect",
     "title": "Robots.txt & AI Crawler Architect — Directive Generator & Bot Simulator",
     "description": "Generate, test, and audit robots.txt directives for AI scrapers (GPTBot, ClaudeBot, Perplexity), and search crawlers. Simulate real-time URL path matching and inspect crawler policies locally."

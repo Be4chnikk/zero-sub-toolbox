@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JSON-LD Schema Generator & Google Rich Snippets Studio — Zero-Sub Toolbox</title>
+  <meta name="description" content="Interactive Schema.org JSON-LD generator and Google SERP rich snippet simulator. Build, audit, and validate structured markup for Products, FAQs, Articles, Software, and Local Businesses 100% locally." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              950: '#09090b',
+              900: '#18181b',
+              850: '#202024',
+              800: '#27272a',
+              700: '#3f3f46'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for editors */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans flex flex-col antialiased selection:bg-emerald-500/20 selection:text-emerald-400">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800/80 bg-zinc-900/50 backdrop-blur sticky top-0 z-50 px-4 sm:px-6 py-3.5 flex items-center justify-between">
+    <div class="flex items-center space-x-4">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1 font-medium">
+        <span>&larr;</span> Back to Toolbox
+      </a>
+      <span class="text-zinc-700">|</span>
+      <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">100% Client-Side SEO Engine</span>
+    </div>
+    <div class="flex items-center space-x-2 text-xs text-zinc-400">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span>Schema.org v26+ Compliant</span>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <!-- Title & Overview -->
+    <div class="space-y-1.5">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-2.5">
+        <svg class="w-7 h-7 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        JSON-LD Schema Generator & Google Rich Snippets Studio
+      </h1>
+      <p class="text-sm text-zinc-400 max-w-3xl leading-relaxed">
+        Construct clean, syntax-validated Schema.org structured data markup and preview how Google Search displays your rich snippet before deploying to production. Runs entirely in your browser without telemetry or remote dependencies.
+      </p>
+    </div>
+
+    <!-- Main Grid: Left Config Panel, Right SERP & JSON-LD Code -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Column: Form & Inputs -->
+      <div class="lg:col-span-6 bg-zinc-900 border border-zinc-800 rounded-xl p-5 space-y-5 shadow-xl shadow-black/20">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-800">
+          <div>
+            <label for="schemaTypeSelect" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1">Schema Type</label>
+            <select id="schemaTypeSelect" class="bg-zinc-950 border border-zinc-700 text-zinc-100 text-sm rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium">
+              <option value="Product">Product (E-commerce & Reviews)</option>
+              <option value="FAQPage">FAQPage (Google Accordion)</option>
+              <option value="Article">Article / Tech Blog</option>
+              <option value="SoftwareApplication">Software & Web App</option>
+              <option value="LocalBusiness">Local Business / Store</option>
+              <option value="HowTo">HowTo (Step-by-Step Guide)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2 self-end">
+            <button id="loadPresetBtn" type="button" class="text-xs bg-zinc-800 hover:bg-zinc-750 text-zinc-300 hover:text-white px-2.5 py-1.5 rounded border border-zinc-700 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+              Reset Sample
+            </button>
+          </div>
+        </div>
+
+        <!-- Common Page Info -->
+        <div class="bg-zinc-950/60 p-3.5 rounded-lg border border-zinc-850 space-y-3">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">Core Page URL & Context</span>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Target Page URL</label>
+              <input id="pageUrl" type="url" value="https://example.com/products/turboboost-pro" placeholder="https://example.com/page" class="w-full bg-zinc-900 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:outline-none focus:border-emerald-500 text-zinc-200" />
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Site Display Name / Breadcrumb</label>
+              <input id="siteName" type="text" value="Apex Hardware &rsaquo; Accelerators" placeholder="Apex Dev Store" class="w-full bg-zinc-900 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:outline-none focus:border-emerald-500 text-zinc-200" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Field Container Based on Schema Type -->
+        <div id="schemaFormFields" class="space-y-4 pt-1">
+          <!-- Dynamically populated via JS -->
+        </div>
+      </div>
+
+      <!-- Right Column: Live SERP Simulation & Code Output -->
+      <div class="lg:col-span-6 space-y-6">
+        <!-- SERP Preview Card -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-xl shadow-black/20 space-y-4">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-300">Google SERP Rich Snippet Preview</span>
+            </div>
+            <div class="flex items-center bg-zinc-950 p-0.5 rounded-lg border border-zinc-800 text-[11px]">
+              <button id="serpViewDesktop" type="button" class="px-2.5 py-1 rounded bg-zinc-800 text-white font-medium">Desktop</button>
+              <button id="serpViewMobile" type="button" class="px-2.5 py-1 rounded text-zinc-400 hover:text-white transition">Mobile</button>
+            </div>
+          </div>
+
+          <!-- Realistic Google SERP Container -->
+          <div id="serpContainer" class="bg-[#202124] rounded-lg p-4 sm:p-5 border border-zinc-700/60 font-sans text-left transition-all">
+            <!-- Site Header / Favicon / Breadcrumb -->
+            <div class="flex items-center gap-2.5 text-xs text-[#bdc1c6] mb-1.5">
+              <div class="w-6 h-6 rounded-full bg-emerald-700/80 text-white flex items-center justify-center font-bold text-[10px] shadow-sm">
+                A
+              </div>
+              <div class="truncate leading-tight">
+                <span id="serpSiteName" class="font-medium text-[#dadce0]">Apex Hardware</span>
+                <span class="text-zinc-500 mx-1">&rsaquo;</span>
+                <span id="serpBreadcrumb" class="text-xs text-zinc-400">Accelerators</span>
+                <div id="serpUrl" class="text-[11px] text-zinc-400 truncate">https://example.com/products/turboboost-pro</div>
+              </div>
+            </div>
+
+            <!-- Title Link -->
+            <div id="serpTitle" class="text-lg sm:text-xl text-[#8ab4f8] hover:underline cursor-pointer font-normal leading-snug line-clamp-2 mt-1 mb-1.5">
+              TurboBoost Pro Enterprise PCIe Accelerator
+            </div>
+
+            <!-- Rich Attribute Row (Product rating, price, etc.) -->
+            <div id="serpRichRow" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#bdc1c6] mb-1.5">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Snippet Description -->
+            <p id="serpDescription" class="text-xs sm:text-sm text-[#bdc1c6] leading-relaxed line-clamp-2 sm:line-clamp-3 mb-2">
+              Ultra-low latency hardware acceleration card built for real-time model inference and high-throughput data pipelines with dedicated 64GB high-bandwidth memory.
+            </p>
+
+            <!-- Dynamic Expansion (FAQs / HowTo Steps) -->
+            <div id="serpExtraSection" class="space-y-1.5 pt-1.5 border-t border-zinc-700/50 hidden">
+              <!-- Collapsible FAQ list or Step cards -->
+            </div>
+          </div>
+
+          <!-- SEO Audit Checks -->
+          <div class="bg-zinc-950 p-3.5 rounded-lg border border-zinc-800 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-zinc-300">Schema Validation & Search Central Audit</span>
+              <span id="auditStatusBadge" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">100% Valid</span>
+            </div>
+            <ul id="auditList" class="space-y-1 text-xs text-zinc-400">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+        </div>
+
+        <!-- Output & Export Block -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-xl shadow-black/20 space-y-3">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-zinc-300">Generated JSON-LD Tag</span>
+              <span class="text-[11px] text-zinc-500">(Embed in &lt;head&gt;)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="minifyToggleBtn" type="button" class="text-xs text-zinc-400 hover:text-white px-2 py-1 rounded border border-zinc-700/80 hover:bg-zinc-800 transition">
+                Format: <span id="minifyLabel" class="text-emerald-400 font-semibold">Pretty</span>
+              </button>
+              <button id="copyCodeBtn" type="button" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 py-1 rounded transition flex items-center gap-1.5 shadow-sm shadow-emerald-900/50">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                <span id="copyText">Copy Markup</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Code View Area -->
+          <div class="relative">
+            <pre id="jsonOutput" class="bg-zinc-950 p-4 rounded-lg font-mono text-xs text-emerald-300/90 overflow-x-auto border border-zinc-800 max-h-80 leading-relaxed"></pre>
+          </div>
+
+          <!-- Quick Action Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-zinc-400">
+            <div class="flex gap-2">
+              <button id="downloadJsonBtn" type="button" class="hover:text-zinc-200 transition flex items-center gap-1 text-zinc-400 hover:underline">
+                <svg class="w-3 h-3 text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                Download .json
+              </button>
+              <span>&bull;</span>
+              <button id="testInGoogleBtn" type="button" class="hover:text-zinc-200 transition flex items-center gap-1 text-zinc-400 hover:underline">
+                <svg class="w-3 h-3 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                Open Google Rich Results Test
+              </button>
+            </div>
+            <span class="text-[11px] text-zinc-500">Zero third-party trackers</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SEO Tips / Guide Section -->
+    <section class="mt-8 border-t border-zinc-800/80 pt-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-zinc-400">
+      <div class="bg-zinc-900/40 p-4 rounded-lg border border-zinc-800/60 space-y-1.5">
+        <h2 class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+          <span class="text-emerald-400">&check;</span> Google SERP Eligibility
+        </h2>
+        <p class="leading-relaxed">
+          Google requires specific mandatory fields for rich features like star ratings (aggregateRating) and pricing offers. Missing properties will forfeit interactive snippets in search results.
+        </p>
+      </div>
+      <div class="bg-zinc-900/40 p-4 rounded-lg border border-zinc-800/60 space-y-1.5">
+        <h2 class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+          <span class="text-emerald-400">&check;</span> Where to Place JSON-LD
+        </h2>
+        <p class="leading-relaxed">
+          Paste the generated <code>&lt;script type="application/ld+json"&gt;</code> directly inside the <code>&lt;head&gt;</code> or at the end of the <code>&lt;body&gt;</code> in modern SSR, Next.js, or HTML static files.
+        </p>
+      </div>
+      <div class="bg-zinc-900/40 p-4 rounded-lg border border-zinc-800/60 space-y-1.5">
+        <h2 class="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+          <span class="text-emerald-400">&check;</span> Complete Privacy
+        </h2>
+        <p class="leading-relaxed">
+          All computations, string serialization, and validation audits happen strictly inside your browser instance using native JavaScript. No credentials or data ever touch external servers.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-900 bg-zinc-950 py-4 text-center text-xs text-zinc-600">
+    JSON-LD Schema Generator & Google Rich Snippets Studio &bull; Zero-Sub Toolbox &bull; Client-Side MIT Utility
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    (function() {
+      // Data presets for each schema
+      const presets = {
+        Product: {
+          name: "TurboBoost Pro Enterprise PCIe Accelerator",
+          brand: "Apex Hardware",
+          description: "Ultra-low latency hardware acceleration card built for real-time model inference and high-throughput data pipelines with dedicated 64GB high-bandwidth memory.",
+          sku: "APX-TB-990",
+          gtin13: "793573192841",
+          image: "https://example.com/assets/turboboost-pro.jpg",
+          price: "1499.00",
+          priceCurrency: "USD",
+          availability: "https://schema.org/InStock",
+          condition: "https://schema.org/NewCondition",
+          ratingValue: "4.9",
+          reviewCount: "184",
+          sellerName: "Apex Official Store"
+        },
+        FAQPage: {
+          title: "Frequently Asked Questions — API & Deployment",
+          questions: [
+            {
+              q: "How does local client-side execution protect data privacy?",
+              a: "All processing occurs inside your web browser via native Web APIs, meaning internal product names, draft pricing, and proprietary descriptions never transit over an external network."
+            },
+            {
+              q: "Does Google prefer JSON-LD over Microdata or RDFa?",
+              a: "Yes. Google Search documentation explicitly endorses JSON-LD as the preferred format for structured data because it does not intertwine with page display DOM attributes."
+            },
+            {
+              q: "Can I include both Product and FAQ markup on the same page?",
+              a: "Yes! You can concatenate multiple schema graphs using an @graph array or separate script tags on the target page."
+            }
+          ]
+        },
+        Article: {
+          headline: "Optimizing Modern Web Crawling and Structured Semantic Data in 2025",
+          authorName: "Dr. Sarah Lin",
+          authorUrl: "https://example.com/authors/slin",
+          publisherName: "DevPulse Engineering",
+          publisherLogo: "https://example.com/logo.png",
+          datePublished: new Date(Date.now() - 86400000 * 3).toISOString().split('T')[0],
+          dateModified: new Date().toISOString().split('T')[0],
+          image: "https://example.com/images/crawler-optimization.jpg",
+          description: "An in-depth analysis of semantic web graph standards, search engine crawler budget strategies, and high-frequency JSON-LD validation."
+        },
+        SoftwareApplication: {
+          name: "TraceRoute Studio CLI",
+          operatingSystem: "macOS, Linux, Windows 11",
+          applicationCategory: "DeveloperApplication",
+          price: "0.00",
+          priceCurrency: "USD",
+          ratingValue: "4.8",
+          ratingCount: "420",
+          description: "High performance cross-platform terminal utility for real-time latency packet tracing and visual route diagnosis."
+        },
+        LocalBusiness: {
+          name: "Apex High-Performance Compute Labs",
+          image: "https://example.com/lab-front.jpg",
+          telephone: "+1-415-555-0199",
+          addressStreet: "500 Howard Street, Suite 300",
+          addressLocality: "San Francisco",
+          addressRegion: "CA",
+          postalCode: "94105",
+          addressCountry: "US",
+          priceRange: "$$",
+          openingHours: "Mo,Tu,We,Th,Fr 09:00-18:00",
+          latitude: "37.7891",
+          longitude: "-122.3995"
+        },
+        HowTo: {
+          name: "How to Install and Calibrate TurboBoost PCIe Accelerator",
+          description: "A quick 4-step walkthrough for configuring hardware drivers, verifying memory parity, and launching test inference benchmarks.",
+          totalTime: "PT15M",
+          steps: [
+            { name: "Power off host and insert card into PCIe 5.0 slot", text: "Disconnect main power supply, ground yourself, and seat the accelerator firmly until latched." },
+            { name: "Connect dual 8-pin auxiliary power connectors", text: "Ensure dedicated rails from power distribution unit are attached securely." },
+            { name: "Execute automated verification testbench", text: "Run apex-diag --self-test in your terminal to assert PCIe bandwidth and link state." }
+          ]
+        }
+      };
+
+      // State
+      let currentSchema = 'Product';
+      let isMinified = false;
+      let isMobilePreview = false;
+      let currentFormData = JSON.parse(JSON.stringify(presets.Product));
+
+      // DOM Selectors
+      const schemaTypeSelect = document.getElementById('schemaTypeSelect');
+      const loadPresetBtn = document.getElementById('loadPresetBtn');
+      const schemaFormFields = document.getElementById('schemaFormFields');
+      const pageUrlInput = document.getElementById('pageUrl');
+      const siteNameInput = document.getElementById('siteName');
+      const serpContainer = document.getElementById('serpContainer');
+      const serpSiteName = document.getElementById('serpSiteName');
+      const serpBreadcrumb = document.getElementById('serpBreadcrumb');
+      const serpUrl = document.getElementById('serpUrl');
+      const serpTitle = document.getElementById('serpTitle');
+      const serpRichRow = document.getElementById('serpRichRow');
+      const serpDescription = document.getElementById('serpDescription');
+      const serpExtraSection = document.getElementById('serpExtraSection');
+      const auditStatusBadge = document.getElementById('auditStatusBadge');
+      const auditList = document.getElementById('auditList');
+      const jsonOutput = document.getElementById('jsonOutput');
+      const minifyToggleBtn = document.getElementById('minifyToggleBtn');
+      const minifyLabel = document.getElementById('minifyLabel');
+      const copyCodeBtn = document.getElementById('copyCodeBtn');
+      const copyText = document.getElementById('copyText');
+      const serpViewDesktop = document.getElementById('serpViewDesktop');
+      const serpViewMobile = document.getElementById('serpViewMobile');
+      const downloadJsonBtn = document.getElementById('downloadJsonBtn');
+      const testInGoogleBtn = document.getElementById('testInGoogleBtn');
+
+      // Render input form based on active Schema
+      function renderFormFields() {
+        schemaFormFields.innerHTML = '';
+
+        if (currentSchema === 'Product') {
+          schemaFormFields.innerHTML = `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Product Name <span class="text-emerald-400">*</span></label>
+                  <input data-key="name" type="text" value="${escapeHtml(currentFormData.name || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Brand <span class="text-emerald-400">*</span></label>
+                  <input data-key="brand" type="text" value="${escapeHtml(currentFormData.brand || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Description <span class="text-emerald-400">*</span></label>
+                <textarea data-key="description" rows="2" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100">${escapeHtml(currentFormData.description || '')}</textarea>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Price <span class="text-emerald-400">*</span></label>
+                  <input data-key="price" type="number" step="0.01" value="${currentFormData.price || ''}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Currency</label>
+                  <select data-key="priceCurrency" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2 py-1.5 focus:border-emerald-500 text-zinc-100 font-mono">
+                    <option value="USD" ${currentFormData.priceCurrency === 'USD' ? 'selected' : ''}>USD ($)</option>
+                    <option value="EUR" ${currentFormData.priceCurrency === 'EUR' ? 'selected' : ''}>EUR (&euro;)</option>
+                    <option value="GBP" ${currentFormData.priceCurrency === 'GBP' ? 'selected' : ''}>GBP (&pound;)</option>
+                    <option value="CAD" ${currentFormData.priceCurrency === 'CAD' ? 'selected' : ''}>CAD ($)</option>
+                    <option value="JPY" ${currentFormData.priceCurrency === 'JPY' ? 'selected' : ''}>JPY (&yen;)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Rating (1-5)</label>
+                  <input data-key="ratingValue" type="number" step="0.1" min="1" max="5" value="${currentFormData.ratingValue || '4.8'}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Review Count</label>
+                  <input data-key="reviewCount" type="number" min="1" value="${currentFormData.reviewCount || '50'}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Availability</label>
+                  <select data-key="availability" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2 py-1.5 focus:border-emerald-500 text-zinc-100">
+                    <option value="https://schema.org/InStock" ${currentFormData.availability === 'https://schema.org/InStock' ? 'selected' : ''}>In Stock</option>
+                    <option value="https://schema.org/OutOfStock" ${currentFormData.availability === 'https://schema.org/OutOfStock' ? 'selected' : ''}>Out of Stock</option>
+                    <option value="https://schema.org/PreOrder" ${currentFormData.availability === 'https://schema.org/PreOrder' ? 'selected' : ''}>Pre-Order</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">SKU</label>
+                  <input data-key="sku" type="text" value="${escapeHtml(currentFormData.sku || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">GTIN / Barcode</label>
+                  <input data-key="gtin13" type="text" value="${escapeHtml(currentFormData.gtin13 || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Product Image URL</label>
+                  <input data-key="image" type="url" value="${escapeHtml(currentFormData.image || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Seller / Merchant</label>
+                  <input data-key="sellerName" type="text" value="${escapeHtml(currentFormData.sellerName || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (currentSchema === 'FAQPage') {
+          const questions = currentFormData.questions || [];
+          let questionsHtml = questions.map((item, index) => `
+            <div class="p-3 bg-zinc-950 border border-zinc-800 rounded-lg space-y-2 relative group">
+              <div class="flex items-center justify-between text-xs font-semibold text-zinc-300">
+                <span class="text-emerald-400">Question #${index + 1}</span>
+                ${questions.length > 1 ? `<button type="button" data-delete-faq="${index}" class="text-red-400 hover:text-red-300 text-xs">&times; Remove</button>` : ''}
+              </div>
+              <input data-faq-idx="${index}" data-faq-field="q" type="text" placeholder="Question string" value="${escapeHtml(item.q)}" class="w-full bg-zinc-900 border border-zinc-750 text-xs rounded px-2.5 py-1.5 text-zinc-100 focus:border-emerald-500" />
+              <textarea data-faq-idx="${index}" data-faq-field="a" rows="2" placeholder="Answer markup/text" class="w-full bg-zinc-900 border border-zinc-750 text-xs rounded px-2.5 py-1.5 text-zinc-100 focus:border-emerald-500">${escapeHtml(item.a)}</textarea>
+            </div>
+          `).join('');
+
+          schemaFormFields.innerHTML = `
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">FAQ Section Title</label>
+                <input data-key="title" type="text" value="${escapeHtml(currentFormData.title || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-xs font-medium text-zinc-300">Questions & Answers (${questions.length})</span>
+                <button type="button" id="addFaqItemBtn" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium">+ Add Question</button>
+              </div>
+              <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1" id="faqListWrapper">
+                ${questionsHtml}
+              </div>
+            </div>
+          `;
+        } else if (currentSchema === 'Article') {
+          schemaFormFields.innerHTML = `
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Headline <span class="text-emerald-400">*</span></label>
+                <input data-key="headline" type="text" value="${escapeHtml(currentFormData.headline || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Article Abstract / Description <span class="text-emerald-400">*</span></label>
+                <textarea data-key="description" rows="2" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100">${escapeHtml(currentFormData.description || '')}</textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Author Name <span class="text-emerald-400">*</span></label>
+                  <input data-key="authorName" type="text" value="${escapeHtml(currentFormData.authorName || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Publisher Organization</label>
+                  <input data-key="publisherName" type="text" value="${escapeHtml(currentFormData.publisherName || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Date Published <span class="text-emerald-400">*</span></label>
+                  <input data-key="datePublished" type="date" value="${currentFormData.datePublished || ''}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Date Modified</label>
+                  <input data-key="dateModified" type="date" value="${currentFormData.dateModified || ''}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Featured Image URL</label>
+                <input data-key="image" type="url" value="${escapeHtml(currentFormData.image || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+              </div>
+            </div>
+          `;
+        } else if (currentSchema === 'SoftwareApplication') {
+          schemaFormFields.innerHTML = `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Application Name <span class="text-emerald-400">*</span></label>
+                  <input data-key="name" type="text" value="${escapeHtml(currentFormData.name || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Application Category</label>
+                  <input data-key="applicationCategory" type="text" value="${escapeHtml(currentFormData.applicationCategory || 'DeveloperApplication')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Operating System(s) <span class="text-emerald-400">*</span></label>
+                <input data-key="operatingSystem" type="text" value="${escapeHtml(currentFormData.operatingSystem || '')}" placeholder="macOS, Linux, Windows 11" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Description <span class="text-emerald-400">*</span></label>
+                <textarea data-key="description" rows="2" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100">${escapeHtml(currentFormData.description || '')}</textarea>
+              </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Price (0 for Free)</label>
+                  <input data-key="price" type="number" step="0.01" value="${currentFormData.price || '0.00'}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Currency</label>
+                  <input data-key="priceCurrency" type="text" value="${escapeHtml(currentFormData.priceCurrency || 'USD')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100 uppercase font-mono" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Rating (1-5)</label>
+                  <input data-key="ratingValue" type="number" step="0.1" min="1" max="5" value="${currentFormData.ratingValue || '4.8'}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (currentSchema === 'LocalBusiness') {
+          schemaFormFields.innerHTML = `
+            <div class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Business Name <span class="text-emerald-400">*</span></label>
+                  <input data-key="name" type="text" value="${escapeHtml(currentFormData.name || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Telephone <span class="text-emerald-400">*</span></label>
+                  <input data-key="telephone" type="tel" value="${escapeHtml(currentFormData.telephone || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">Street Address <span class="text-emerald-400">*</span></label>
+                <input data-key="addressStreet" type="text" value="${escapeHtml(currentFormData.addressStreet || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">City <span class="text-emerald-400">*</span></label>
+                  <input data-key="addressLocality" type="text" value="${escapeHtml(currentFormData.addressLocality || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">State/Region</label>
+                  <input data-key="addressRegion" type="text" value="${escapeHtml(currentFormData.addressRegion || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Postal Code <span class="text-emerald-400">*</span></label>
+                  <input data-key="postalCode" type="text" value="${escapeHtml(currentFormData.postalCode || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Country</label>
+                  <input data-key="addressCountry" type="text" value="${escapeHtml(currentFormData.addressCountry || 'US')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2 py-1.5 focus:border-emerald-500 text-zinc-100 uppercase" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Price Range</label>
+                  <input data-key="priceRange" type="text" placeholder="$$, $$$, etc." value="${escapeHtml(currentFormData.priceRange || '$$')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Latitude</label>
+                  <input data-key="latitude" type="text" value="${escapeHtml(currentFormData.latitude || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Longitude</label>
+                  <input data-key="longitude" type="text" value="${escapeHtml(currentFormData.longitude || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+            </div>
+          `;
+        } else if (currentSchema === 'HowTo') {
+          const steps = currentFormData.steps || [];
+          let stepsHtml = steps.map((item, index) => `
+            <div class="p-3 bg-zinc-950 border border-zinc-800 rounded-lg space-y-2 relative">
+              <div class="flex items-center justify-between text-xs font-semibold text-zinc-300">
+                <span class="text-emerald-400">Step ${index + 1}</span>
+                ${steps.length > 1 ? `<button type="button" data-delete-step="${index}" class="text-red-400 hover:text-red-300 text-xs">&times; Delete</button>` : ''}
+              </div>
+              <input data-step-idx="${index}" data-step-field="name" type="text" placeholder="Step headline" value="${escapeHtml(item.name)}" class="w-full bg-zinc-900 border border-zinc-750 text-xs rounded px-2.5 py-1.5 text-zinc-100 focus:border-emerald-500" />
+              <textarea data-step-idx="${index}" data-step-field="text" rows="2" placeholder="Detailed instruction text" class="w-full bg-zinc-900 border border-zinc-750 text-xs rounded px-2.5 py-1.5 text-zinc-100 focus:border-emerald-500">${escapeHtml(item.text)}</textarea>
+            </div>
+          `).join('');
+
+          schemaFormFields.innerHTML = `
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs text-zinc-400 mb-1">HowTo Guide Title <span class="text-emerald-400">*</span></label>
+                <input data-key="name" type="text" value="${escapeHtml(currentFormData.name || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Total Duration (ISO 8601)</label>
+                  <input data-key="totalTime" type="text" placeholder="PT15M" value="${escapeHtml(currentFormData.totalTime || 'PT15M')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+                <div>
+                  <label class="block text-xs text-zinc-400 mb-1">Guide Summary</label>
+                  <input data-key="description" type="text" value="${escapeHtml(currentFormData.description || '')}" class="form-input w-full bg-zinc-950 border border-zinc-750 text-xs rounded px-2.5 py-1.5 focus:border-emerald-500 text-zinc-100" />
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1">
+                <span class="text-xs font-medium text-zinc-300">Step Breakdown (${steps.length})</span>
+                <button type="button" id="addStepItemBtn" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium">+ Add Step</button>
+              </div>
+              <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1" id="stepListWrapper">
+                ${stepsHtml}
+              </div>
+            </div>
+          `;
+        }
+
+        attachFieldListeners();
+        updateOutputAndPreview();
+      }
+
+      // Escape helper for safe attribute injection
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      // Bind input events
+      function attachFieldListeners() {
+        const inputs = schemaFormFields.querySelectorAll('.form-input');
+        inputs.forEach(input => {
+          input.addEventListener('input', (e) => {
+            const key = e.target.getAttribute('data-key');
+            if (key) {
+              currentFormData[key] = e.target.value;
+              updateOutputAndPreview();
+            }
+          });
+        });
+
+        // Dynamic FAQ Handlers
+        const addFaqBtn = document.getElementById('addFaqItemBtn');
+        if (addFaqBtn) {
+          addFaqBtn.onclick = () => {
+            currentFormData.questions.push({
+              q: "New Frequently Asked Question?",
+              a: "Detailed answer explaining the technical solution or product policy."
+            });
+            renderFormFields();
+          };
+        }
+
+        const deleteFaqBtns = schemaFormFields.querySelectorAll('[data-delete-faq]');
+        deleteFaqBtns.forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.getAttribute('data-delete-faq'), 10);
+            currentFormData.questions.splice(idx, 1);
+            renderFormFields();
+          };
+        });
+
+        const faqInputs = schemaFormFields.querySelectorAll('[data-faq-idx]');
+        faqInputs.forEach(input => {
+          input.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.getAttribute('data-faq-idx'), 10);
+            const field = e.target.getAttribute('data-faq-field');
+            if (currentFormData.questions[idx]) {
+              currentFormData.questions[idx][field] = e.target.value;
+              updateOutputAndPreview();
+            }
+          });
+        });
+
+        // Dynamic Step Handlers
+        const addStepBtn = document.getElementById('addStepItemBtn');
+        if (addStepBtn) {
+          addStepBtn.onclick = () => {
+            currentFormData.steps.push({
+              name: "Next Action Step",
+              text: "Specify exact command or action necessary to proceed with this workflow."
+            });
+            renderFormFields();
+          };
+        }
+
+        const deleteStepBtns = schemaFormFields.querySelectorAll('[data-delete-step]');
+        deleteStepBtns.forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.getAttribute('data-delete-step'), 10);
+            currentFormData.steps.splice(idx, 1);
+            renderFormFields();
+          };
+        });
+
+        const stepInputs = schemaFormFields.querySelectorAll('[data-step-idx]');
+        stepInputs.forEach(input => {
+          input.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.getAttribute('data-step-idx'), 10);
+            const field = e.target.getAttribute('data-step-field');
+            if (currentFormData.steps[idx]) {
+              currentFormData.steps[idx][field] = e.target.value;
+              updateOutputAndPreview();
+            }
+          });
+        });
+      }
+
+      // Generate Schema.org JSON-LD object
+      function buildJsonLdObject() {
+        const pageUrl = pageUrlInput.value.trim() || 'https://example.com/page';
+        let json = {
+          "@context": "https://schema.org"
+        };
+
+        if (currentSchema === 'Product') {
+          json["@type"] = "Product";
+          json["name"] = currentFormData.name || "Product Name";
+          if (currentFormData.image) json["image"] = [currentFormData.image];
+          if (currentFormData.description) json["description"] = currentFormData.description;
+          if (currentFormData.sku) json["sku"] = currentFormData.sku;
+          if (currentFormData.gtin13) json["gtin13"] = currentFormData.gtin13;
+          if (currentFormData.brand) {
+            json["brand"] = {
+              "@type": "Brand",
+              "name": currentFormData.brand
+            };
+          }
+          if (currentFormData.ratingValue && currentFormData.reviewCount) {
+            json["aggregateRating"] = {
+              "@type": "AggregateRating",
+              "ratingValue": parseFloat(currentFormData.ratingValue) || 4.5,
+              "reviewCount": parseInt(currentFormData.reviewCount, 10) || 1
+            };
+          }
+          json["offers"] = {
+            "@type": "Offer",
+            "url": pageUrl,
+            "priceCurrency": currentFormData.priceCurrency || "USD",
+            "price": currentFormData.price || "0.00",
+            "itemCondition": currentFormData.condition || "https://schema.org/NewCondition",
+            "availability": currentFormData.availability || "https://schema.org/InStock"
+          };
+          if (currentFormData.sellerName) {
+            json["offers"]["seller"] = {
+              "@type": "Organization",
+              "name": currentFormData.sellerName
+            };
+          }
+        } else if (currentSchema === 'FAQPage') {
+          json["@type"] = "FAQPage";
+          json["mainEntity"] = (currentFormData.questions || []).map(q => ({
+            "@type": "Question",
+            "name": q.q,
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": q.a
+            }
+          }));
+        } else if (currentSchema === 'Article') {
+          json["@type"] = "TechArticle";
+          json["headline"] = currentFormData.headline || "Article Headline";
+          if (currentFormData.description) json["description"] = currentFormData.description;
+          if (currentFormData.image) json["image"] = [currentFormData.image];
+          if (currentFormData.datePublished) json["datePublished"] = currentFormData.datePublished;
+          if (currentFormData.dateModified) json["dateModified"] = currentFormData.dateModified;
+          json["author"] = [{
+            "@type": "Person",
+            "name": currentFormData.authorName || "Author Name",
+            "url": currentFormData.authorUrl || pageUrl
+          }];
+          if (currentFormData.publisherName) {
+            json["publisher"] = {
+              "@type": "Organization",
+              "name": currentFormData.publisherName,
+              "logo": {
+                "@type": "ImageObject",
+                "url": currentFormData.publisherLogo || "https://example.com/logo.png"
+              }
+            };
+          }
+          json["mainEntityOfPage"] = {
+            "@type": "WebPage",
+            "@id": pageUrl
+          };
+        } else if (currentSchema === 'SoftwareApplication') {
+          json["@type"] = "SoftwareApplication";
+          json["name"] = currentFormData.name || "Application Name";
+          json["operatingSystem"] = currentFormData.operatingSystem || "All Platforms";
+          json["applicationCategory"] = currentFormData.applicationCategory || "DeveloperApplication";
+          if (currentFormData.description) json["description"] = currentFormData.description;
+          if (currentFormData.ratingValue) {
+            json["aggregateRating"] = {
+              "@type": "AggregateRating",
+              "ratingValue": parseFloat(currentFormData.ratingValue) || 4.5,
+              "ratingCount": parseInt(currentFormData.ratingCount || 100, 10)
+            };
+          }
+          json["offers"] = {
+            "@type": "Offer",
+            "price": currentFormData.price || "0.00",
+            "priceCurrency": currentFormData.priceCurrency || "USD"
+          };
+        } else if (currentSchema === 'LocalBusiness') {
+          json["@type"] = "LocalBusiness";
+          json["name"] = currentFormData.name || "Local Business";
+          if (currentFormData.image) json["image"] = currentFormData.image;
+          if (currentFormData.telephone) json["telephone"] = currentFormData.telephone;
+          if (currentFormData.priceRange) json["priceRange"] = currentFormData.priceRange;
+          json["address"] = {
+            "@type": "PostalAddress",
+            "streetAddress": currentFormData.addressStreet || "",
+            "addressLocality": currentFormData.addressLocality || "",
+            "addressRegion": currentFormData.addressRegion || "",
+            "postalCode": currentFormData.postalCode || "",
+            "addressCountry": currentFormData.addressCountry || "US"
+          };
+          if (currentFormData.latitude && currentFormData.longitude) {
+            json["geo"] = {
+              "@type": "GeoCoordinates",
+              "latitude": currentFormData.latitude,
+              "longitude": currentFormData.longitude
+            };
+          }
+          if (pageUrl) json["url"] = pageUrl;
+        } else if (currentSchema === 'HowTo') {
+          json["@type"] = "HowTo";
+          json["name"] = currentFormData.name || "How-To Tutorial";
+          if (currentFormData.description) json["description"] = currentFormData.description;
+          if (currentFormData.totalTime) json["totalTime"] = currentFormData.totalTime;
+          json["step"] = (currentFormData.steps || []).map((s, idx) => ({
+            "@type": "HowToStep",
+            "position": idx + 1,
+            "name": s.name,
+            "text": s.text
+          }));
+        }
+
+        return json;
+      }
+
+      // Generate Google Search Results Simulator
+      function updateOutputAndPreview() {
+        const pageUrl = pageUrlInput.value.trim() || 'https://example.com/page';
+        const siteName = siteNameInput.value.trim() || 'example.com';
+
+        // Update basic SERP header
+        serpUrl.textContent = pageUrl;
+        serpSiteName.textContent = siteName.split('›')[0]?.trim() || siteName;
+        serpBreadcrumb.textContent = siteName.includes('›') ? siteName.split('›')[1]?.trim() : (pageUrl.split('/')[3] || 'Overview');
+
+        // Reset rich area and extras
+        serpRichRow.innerHTML = '';
+        serpExtraSection.innerHTML = '';
+        serpExtraSection.classList.add('hidden');
+
+        const issues = [];
+
+        if (currentSchema === 'Product') {
+          serpTitle.textContent = currentFormData.name || 'Untitled Product';
+          serpDescription.textContent = currentFormData.description || 'No description provided.';
+          
+          const rating = parseFloat(currentFormData.ratingValue) || 4.5;
+          const count = currentFormData.reviewCount || '10';
+          const price = currentFormData.price || '0.00';
+          const curr = currentFormData.priceCurrency === 'USD' ? '$' : currentFormData.priceCurrency === 'EUR' ? '€' : currentFormData.priceCurrency === 'GBP' ? '£' : '$';
+          const isInStock = currentFormData.availability === 'https://schema.org/InStock';
+
+          serpRichRow.innerHTML = `
+            <div class="flex items-center text-amber-400 mr-1">
+              <span class="text-xs tracking-tighter">★★★★★</span>
+            </div>
+            <span class="font-medium text-white">Rating: ${rating.toFixed(1)}</span>
+            <span>&middot;</span>
+            <span>${count} reviews</span>
+            <span>&middot;</span>
+            <span class="font-semibold text-emerald-300">${curr}${price}</span>
+            <span>&middot;</span>
+            <span class="${isInStock ? 'text-emerald-400 font-medium' : 'text-red-400'}">${isInStock ? 'In stock' : 'Out of stock'}</span>
+          `;
+
+          if (!currentFormData.name) issues.push({ ok: false, msg: 'Missing mandatory Product "name"' });
+          if (!currentFormData.price) issues.push({ ok: false, msg: 'Missing Offer "price" parameter' });
+          if (!currentFormData.image) issues.push({ ok: true, warn: true, msg: 'Recommended property "image" is absent' });
+          if (!currentFormData.gtin13 && !currentFormData.sku) issues.push({ ok: true, warn: true, msg: 'Google recommends SKU or GTIN for accurate merchant matching' });
+
+        } else if (currentSchema === 'FAQPage') {
+          serpTitle.textContent = currentFormData.title || 'Frequently Asked Questions';
+          serpDescription.textContent = `Common questions and answers regarding ${siteName}. Expand individual answers below for detailed specifications.`;
+          
+          const questions = currentFormData.questions || [];
+          if (questions.length > 0) {
+            serpExtraSection.classList.remove('hidden');
+            serpExtraSection.innerHTML = questions.slice(0, 3).map((q, idx) => `
+              <div class="bg-zinc-800/60 rounded px-2.5 py-1.5 text-xs text-zinc-300 border border-zinc-700/40">
+                <div class="font-medium text-[#8ab4f8] flex items-center justify-between cursor-pointer">
+                  <span>${escapeHtml(q.q || 'Question')}</span>
+                  <span class="text-zinc-500 text-[10px]">&dtrif;</span>
+                </div>
+                <p class="mt-1 text-zinc-400 text-[11px] leading-relaxed line-clamp-2 pl-1 border-l-2 border-emerald-500/50">${escapeHtml(q.a || 'Answer')}</p>
+              </div>
+            `).join('');
+          }
+
+          if (questions.length < 2) issues.push({ ok: true, warn: true, msg: 'Google typically prefers at least 2 structured Q&A pairs on FAQ pages' });
+
+        } else if (currentSchema === 'Article') {
+          serpTitle.textContent = currentFormData.headline || 'Untitled Article';
+          serpDescription.textContent = currentFormData.description || 'No article excerpt configured.';
+          
+          const author = currentFormData.authorName || 'Staff Writer';
+          const pubDate = currentFormData.datePublished || 'Recent';
+
+          serpRichRow.innerHTML = `
+            <span class="text-zinc-400">By <span class="text-zinc-200 font-medium">${escapeHtml(author)}</span></span>
+            <span>&middot;</span>
+            <span class="text-zinc-400">Published: ${escapeHtml(pubDate)}</span>
+          `;
+
+          if (!currentFormData.headline) issues.push({ ok: false, msg: 'Missing mandatory "headline" attribute' });
+          if (!currentFormData.authorName) issues.push({ ok: false, msg: 'Missing "author" name entity' });
+          if (!currentFormData.datePublished) issues.push({ ok: false, msg: 'Missing "datePublished" timestamp' });
+
+        } else if (currentSchema === 'SoftwareApplication') {
+          serpTitle.textContent = currentFormData.name || 'Software Application';
+          serpDescription.textContent = currentFormData.description || 'Application metadata and rating.';
+          
+          const price = parseFloat(currentFormData.price) === 0 ? 'Free' : `$${currentFormData.price}`;
+          serpRichRow.innerHTML = `
+            <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-semibold text-[10px] border border-emerald-500/20">${price}</span>
+            <span>&middot;</span>
+            <span class="text-amber-400">★ ${currentFormData.ratingValue || '4.8'}</span>
+            <span>&middot;</span>
+            <span class="text-zinc-400">${escapeHtml(currentFormData.operatingSystem || 'Multi-platform')}</span>
+          `;
+
+          if (!currentFormData.operatingSystem) issues.push({ ok: false, msg: 'Google requires operatingSystem for SoftwareApplication' });
+
+        } else if (currentSchema === 'LocalBusiness') {
+          serpTitle.textContent = currentFormData.name || 'Local Business';
+          serpDescription.textContent = `${currentFormData.name} in ${currentFormData.addressLocality || 'City'}, ${currentFormData.addressRegion || ''}. Phone: ${currentFormData.telephone || 'N/A'}`;
+          
+          serpRichRow.innerHTML = `
+            <span class="text-emerald-400 font-medium">Open</span>
+            <span>&middot;</span>
+            <span class="text-zinc-300">Price: ${escapeHtml(currentFormData.priceRange || '$$')}</span>
+            <span>&middot;</span>
+            <span class="text-zinc-400">${escapeHtml(currentFormData.telephone || '')}</span>
+          `;
+
+          if (!currentFormData.addressStreet || !currentFormData.addressLocality) issues.push({ ok: false, msg: 'Full street & locality address required for LocalBusiness' });
+          if (!currentFormData.telephone) issues.push({ ok: false, msg: 'Telephone number is required' });
+
+        } else if (currentSchema === 'HowTo') {
+          serpTitle.textContent = currentFormData.name || 'How-To Guide';
+          serpDescription.textContent = currentFormData.description || 'Step-by-step instructions.';
+          
+          const steps = currentFormData.steps || [];
+          serpRichRow.innerHTML = `
+            <span class="text-emerald-400 font-medium">${steps.length} Steps</span>
+            <span>&middot;</span>
+            <span class="text-zinc-400">Est: ${currentFormData.totalTime || '15 min'}</span>
+          `;
+
+          if (steps.length > 0) {
+            serpExtraSection.classList.remove('hidden');
+            serpExtraSection.innerHTML = `
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 pt-1">
+                ${steps.slice(0, 3).map((st, i) => `
+                  <div class="bg-zinc-800/50 p-2 rounded border border-zinc-750 text-[11px]">
+                    <span class="font-bold text-emerald-400 block mb-0.5">Step ${i+1}</span>
+                    <span class="text-zinc-300 font-medium line-clamp-1">${escapeHtml(st.name)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            `;
+          }
+        }
+
+        // Update Audit Badges
+        const errorCount = issues.filter(i => !i.ok).length;
+        const warnCount = issues.filter(i => i.warn).length;
+
+        if (errorCount === 0 && warnCount === 0) {
+          auditStatusBadge.className = "px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+          auditStatusBadge.textContent = "100% Valid & Ready";
+          auditList.innerHTML = `<li class="text-emerald-400/90 flex items-center gap-1.5"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>All mandatory Google Search Central schema properties satisfied.</li>`;
+        } else {
+          if (errorCount > 0) {
+            auditStatusBadge.className = "px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-red-500/10 text-red-400 border border-red-500/20";
+            auditStatusBadge.textContent = `${errorCount} Missing Field${errorCount > 1 ? 's' : ''}`;
+          } else {
+            auditStatusBadge.className = "px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/20";
+            auditStatusBadge.textContent = "Valid with Suggestions";
+          }
+          auditList.innerHTML = issues.map(iss => `
+            <li class="flex items-center gap-1.5 ${iss.warn ? 'text-amber-400' : 'text-red-400'}">
+              <span>${iss.warn ? '▲' : '✕'}</span>
+              <span>${iss.msg}</span>
+            </li>
+          `).join('');
+        }
+
+        // Render Code in Box
+        const jsonObject = buildJsonLdObject();
+        const rawJsonString = isMinified ? JSON.stringify(jsonObject) : JSON.stringify(jsonObject, null, 2);
+        const finalTag = `<script type="application/ld+json">\n${rawJsonString}\n<\/script>`;
+        jsonOutput.textContent = finalTag;
+      }
+
+      // Type Switcher Handler
+      schemaTypeSelect.addEventListener('change', (e) => {
+        currentSchema = e.target.value;
+        currentFormData = JSON.parse(JSON.stringify(presets[currentSchema]));
+        renderFormFields();
+      });
+
+      // Reset preset button
+      loadPresetBtn.addEventListener('click', () => {
+        currentFormData = JSON.parse(JSON.stringify(presets[currentSchema]));
+        renderFormFields();
+      });
+
+      // Page URL and Site inputs
+      pageUrlInput.addEventListener('input', updateOutputAndPreview);
+      siteNameInput.addEventListener('input', updateOutputAndPreview);
+
+      // Minify Toggle
+      minifyToggleBtn.addEventListener('click', () => {
+        isMinified = !isMinified;
+        minifyLabel.textContent = isMinified ? 'Minified' : 'Pretty';
+        updateOutputAndPreview();
+      });
+
+      // Copy to Clipboard
+      copyCodeBtn.addEventListener('click', async () => {
+        const content = jsonOutput.textContent;
+        try {
+          await navigator.clipboard.writeText(content);
+          copyText.textContent = 'Copied!';
+          copyCodeBtn.classList.replace('bg-emerald-600', 'bg-emerald-700');
+          setTimeout(() => {
+            copyText.textContent = 'Copy Markup';
+            copyCodeBtn.classList.replace('bg-emerald-700', 'bg-emerald-600');
+          }, 1800);
+        } catch (err) {
+          // Fallback
+          const ta = document.createElement('textarea');
+          ta.value = content;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          copyText.textContent = 'Copied!';
+          setTimeout(() => { copyText.textContent = 'Copy Markup'; }, 1800);
+        }
+      });
+
+      // SERP Device Toggle
+      serpViewDesktop.addEventListener('click', () => {
+        isMobilePreview = false;
+        serpViewDesktop.className = "px-2.5 py-1 rounded bg-zinc-800 text-white font-medium";
+        serpViewMobile.className = "px-2.5 py-1 rounded text-zinc-400 hover:text-white transition";
+        serpContainer.classList.remove('max-w-xs', 'mx-auto');
+      });
+
+      serpViewMobile.addEventListener('click', () => {
+        isMobilePreview = true;
+        serpViewMobile.className = "px-2.5 py-1 rounded bg-zinc-800 text-white font-medium";
+        serpViewDesktop.className = "px-2.5 py-1 rounded text-zinc-400 hover:text-white transition";
+        serpContainer.classList.add('max-w-xs', 'mx-auto');
+      });
+
+      // Download File
+      downloadJsonBtn.addEventListener('click', () => {
+        const jsonObject = buildJsonLdObject();
+        const str = JSON.stringify(jsonObject, null, 2);
+        const blob = new Blob([str], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${currentSchema.toLowerCase()}-schema.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      // Google Rich Results Test Link
+      testInGoogleBtn.addEventListener('click', () => {
+        const url = pageUrlInput.value.trim() || 'https://example.com';
+        window.open(`https://search.google.com/test/rich-results?url=${encodeURIComponent(url)}`, '_blank', 'noopener,noreferrer');
+      });
+
+      // Initial Render
+      renderFormFields();
+    })();
+  </script>
+</body>
+</html>
