@@ -1,18 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://sitemaps.org">
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/</loc><lastmod>2026-12-30</lastmod><priority>1.0</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/cidr-subnet-network-architect.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/url-utm-campaign-builder.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/open-graph-social-preview-studio.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/csp-security-headers-architect.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/exif-metadata-scrubber.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/svg-path-optimizer.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/css-cubic-bezier-architect.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/regex-pattern-playground.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/sql-to-type-engine.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/jwt-debugger-decoder.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/webhook-signature-studio.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/cron-schedule-simulator.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/curl-to-code-converter.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
-  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/json-formatter.html</loc><lastmod>2026-12-30</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/</loc><lastmod>2026-12-31</lastmod><priority>1.0</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/robots-txt-ai-crawler-architect.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/cidr-subnet-network-architect.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/url-utm-campaign-builder.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/open-graph-social-preview-studio.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/csp-security-headers-architect.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/exif-metadata-scrubber.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/svg-path-optimizer.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/css-cubic-bezier-architect.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/regex-pattern-playground.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/sql-to-type-engine.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/jwt-debugger-decoder.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/webhook-signature-studio.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/cron-schedule-simulator.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/curl-to-code-converter.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/json-formatter.html</loc><lastmod>2026-12-31</lastmod><priority>0.8</priority></url>
 </urlset>

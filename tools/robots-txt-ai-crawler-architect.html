@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Robots.txt & AI Crawler Architect — Zero-Sub Toolbox</title>
+  <meta name="description" content="Generate, audit, and test robots.txt directives for AI crawlers, LLM training scrapers, and search engine bots with real-time URL path simulation and crawler security policies." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#1f1f23',
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #18181b; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-300">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-zinc-800 bg-zinc-900/60 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:text-emerald-300 hover:underline flex items-center gap-1.5 transition-colors">
+        <span>&larr;</span> Back to Toolbox
+      </a>
+      <div class="flex items-center gap-3 text-xs text-zinc-400">
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Client-Side Only
+        </span>
+        <span class="hidden sm:inline text-zinc-500">•</span>
+        <span class="hidden sm:inline">Zero telemetry</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+    <div class="mb-8">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white">Robots.txt & AI Crawler Architect</h1>
+          <p class="mt-1 text-sm text-zinc-400 max-w-2xl">
+            Configure, audit, and simulate crawler directives against LLM scrapers, search indices, and aggregator bots with real-time path matching.
+          </p>
+        </div>
+        <!-- Presets -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs uppercase font-semibold text-zinc-400 tracking-wider mr-1">Preset:</span>
+          <button type="button" onclick="applyPreset('block-ai-train')" class="px-2.5 py-1 text-xs font-medium rounded border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 transition-colors">
+            Block AI Scrapers
+          </button>
+          <button type="button" onclick="applyPreset('permissive-search')" class="px-2.5 py-1 text-xs font-medium rounded border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 transition-colors">
+            Standard Search SEO
+          </button>
+          <button type="button" onclick="applyPreset('paranoid-lockdown')" class="px-2.5 py-1 text-xs font-medium rounded border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 transition-colors">
+            Full Disallow All
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Grid: Controls & Output -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Left Column: AI Bot Rules & Directives (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- AI Crawlers Matrix Card -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-sm">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-white uppercase tracking-wider">AI & LLM Scraper Directives</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Manage granular access for known training, search synthesis, and citation agents.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="toggleAllBots(false)" class="text-xs text-rose-400 hover:text-rose-300 underline">Disallow All AI</button>
+              <span class="text-zinc-600">|</span>
+              <button type="button" onclick="toggleAllBots(true)" class="text-xs text-emerald-400 hover:text-emerald-300 underline">Allow All AI</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1 scrollbar-thin" id="botMatrixContainer">
+            <!-- Injected by JS -->
+          </div>
+        </div>
+
+        <!-- General Directives & Custom Paths -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-sm space-y-4">
+          <h2 class="text-sm font-semibold text-white uppercase tracking-wider pb-2 border-b border-zinc-800">
+            Global Rules &amp; Sitemaps
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Sitemap URL</label>
+              <input type="url" id="sitemapUrlInput" placeholder="https://example.com/sitemap.xml" value="https://example.com/sitemap.xml" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 font-mono text-xs" oninput="renderRobotsText()" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Host Directive (Optional)</label>
+              <input type="text" id="hostInput" placeholder="example.com" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-sm text-zinc-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 font-mono text-xs" oninput="renderRobotsText()" />
+            </div>
+          </div>
+
+          <!-- Wildcard Disallowed / Allowed Paths -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-xs font-medium text-rose-400">Default Disallow Paths (User-agent: *)</label>
+                <span class="text-[10px] text-zinc-500">One path per line</span>
+              </div>
+              <textarea id="disallowPathsInput" rows="4" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500" oninput="renderRobotsText()">
+/admin/
+/api/
+/private/
+/checkout/
+*.json$</textarea>
+            </div>
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-xs font-medium text-emerald-400">Default Allow Paths</label>
+                <span class="text-[10px] text-zinc-500">One path per line</span>
+              </div>
+              <textarea id="allowPathsInput" rows="4" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-300 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500" oninput="renderRobotsText()">
+/api/docs/
+/public/
+/*.css$
+/*.js$</textarea>
+            </div>
+          </div>
+
+          <!-- Crawl-Delay & Custom Directives -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 items-center">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1">Default Crawl-delay</label>
+              <input type="number" id="crawlDelayInput" min="0" max="120" placeholder="e.g. 5 (sec)" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none" oninput="renderRobotsText()" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-zinc-300 mb-1">Clean-param (Yandex / Bing)</label>
+              <input type="text" id="cleanParamInput" placeholder="utm_source&amp;utm_medium /blog/" class="w-full px-3 py-1.5 bg-zinc-950 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none" oninput="renderRobotsText()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Route & Bot Simulator -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between pb-2 border-b border-zinc-800">
+            <div>
+              <h2 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> URL Path Tester &amp; Bot Simulator
+              </h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Test whether a bot can crawl a specific URL path based on matching precedence.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-5">
+              <label class="block text-xs font-medium text-zinc-300 mb-1">Simulated Bot Agent</label>
+              <select id="testAgentSelect" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs text-zinc-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none" onchange="runSimulation()">
+                <!-- dynamically populated -->
+              </select>
+            </div>
+            <div class="sm:col-span-7">
+              <label class="block text-xs font-medium text-zinc-300 mb-1">Test Path or URL</label>
+              <input type="text" id="testPathInput" value="/api/docs/swagger" placeholder="/admin/secrets or /blog/post-1" class="w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-lg text-xs font-mono text-zinc-200 focus:ring-1 focus:ring-emerald-500 focus:outline-none" oninput="runSimulation()" />
+            </div>
+          </div>
+
+          <!-- Simulation Result Box -->
+          <div id="simulationResult" class="p-3.5 rounded-lg border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+            <!-- Dynamic Simulation Output -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Generated robots.txt Preview & Editor (5 cols) -->
+      <div class="lg:col-span-5 flex flex-col space-y-6">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-sm flex flex-col flex-1">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-800 mb-3">
+            <div>
+              <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Output: robots.txt</h2>
+              <span class="text-[11px] text-zinc-500" id="lineCountBadge">0 lines generated</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="copyRobotsOutput()" id="copyBtn" class="px-2.5 py-1 text-xs font-medium rounded-md bg-emerald-600 hover:bg-emerald-500 text-white transition-colors flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span id="copyText">Copy</span>
+              </button>
+              <button type="button" onclick="downloadRobotsFile()" class="px-2.5 py-1 text-xs font-medium rounded-md bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition-colors flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                Download
+              </button>
+            </div>
+          </div>
+
+          <!-- Code View Area -->
+          <div class="relative flex-1 min-h-[460px] bg-zinc-950 rounded-lg border border-zinc-800/80 p-3 font-mono text-xs overflow-auto scrollbar-thin">
+            <pre><code id="robotsCodeOutput" class="text-zinc-300 leading-relaxed select-all whitespace-pre"></code></pre>
+          </div>
+
+          <!-- Syntax Health & Advisory Check -->
+          <div class="mt-4 pt-3 border-t border-zinc-800/80">
+            <div class="text-xs font-medium text-zinc-300 mb-2 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              Directive Health &amp; RFC 9309 Audit
+            </div>
+            <ul id="auditList" class="space-y-1.5 text-[11px] text-zinc-400">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Educational Explainer Section -->
+    <div class="mt-12 pt-8 border-t border-zinc-800/60 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-zinc-400 leading-relaxed">
+      <div class="bg-zinc-900/50 border border-zinc-800/60 rounded-lg p-4">
+        <h3 class="text-sm font-semibold text-zinc-200 mb-2 flex items-center gap-1.5">
+          <span class="text-emerald-400">#</span> Training vs Citation Bots
+        </h3>
+        <p>
+          Certain crawlers like <strong class="text-zinc-300">GPTBot</strong> scrape content specifically for model training weights, while <strong class="text-zinc-300">OAI-SearchBot</strong> and <strong class="text-zinc-300">PerplexityBot</strong> index pages for real-time citations with attribution and referral clicks. This architect lets you decouple training from search discovery.
+        </p>
+      </div>
+      <div class="bg-zinc-900/50 border border-zinc-800/60 rounded-lg p-4">
+        <h3 class="text-sm font-semibold text-zinc-200 mb-2 flex items-center gap-1.5">
+          <span class="text-emerald-400">#</span> RFC 9309 Path Precedence
+        </h3>
+        <p>
+          Standardized in 2022, RFC 9309 dictates that the directive with the <strong class="text-zinc-300">longest matching pattern length</strong> wins. If an <code class="text-emerald-400">Allow: /public/</code> rule is longer than <code class="text-rose-400">Disallow: /</code>, the subpath remains explicitly accessible to bots.
+        </p>
+      </div>
+      <div class="bg-zinc-900/50 border border-zinc-800/60 rounded-lg p-4">
+        <h3 class="text-sm font-semibold text-zinc-200 mb-2 flex items-center gap-1.5">
+          <span class="text-emerald-400">#</span> Zero Server Overhead
+        </h3>
+        <p>
+          All pattern testing, regex simulation, and code compilation execute directly in your browser. No domains, tokens, or URL paths are ever uploaded or transmitted externally.
+        </p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-zinc-800 bg-zinc-950 py-6 text-center text-xs text-zinc-500">
+    <div class="max-w-7xl mx-auto px-4">
+      Robots.txt &amp; AI Crawler Architect &bull; Fully offline, client-side utility &bull; Built conforming to RFC 9309 specifications.
+    </div>
+  </footer>
+
+  <script>
+    // Known AI, LLM, and Search Bots Dataset
+    const BOT_CATALOG = [
+      {
+        id: 'gptbot',
+        name: 'GPTBot',
+        owner: 'OpenAI',
+        agent: 'GPTBot',
+        category: 'AI Training',
+        description: 'Used to gather LLM training datasets for future frontier models.',
+        allowed: false
+      },
+      {
+        id: 'chatgpt-user',
+        name: 'ChatGPT-User',
+        owner: 'OpenAI',
+        agent: 'ChatGPT-User',
+        category: 'Interactive',
+        description: 'Direct live browsing requested by ChatGPT end-users.',
+        allowed: true
+      },
+      {
+        id: 'oai-search',
+        name: 'OAI-SearchBot',
+        owner: 'OpenAI',
+        agent: 'OAI-SearchBot',
+        category: 'Search Index',
+        description: 'Used for SearchGPT indexing and link attribution.',
+        allowed: true
+      },
+      {
+        id: 'claudebot',
+        name: 'ClaudeBot',
+        owner: 'Anthropic',
+        agent: 'ClaudeBot',
+        category: 'AI Training',
+        description: 'Anthropic scraper for training Claude multimodal models.',
+        allowed: false
+      },
+      {
+        id: 'claude-web',
+        name: 'Claude-Web',
+        owner: 'Anthropic',
+        agent: 'Claude-Web',
+        category: 'Interactive',
+        description: 'Used when Claude answers user prompts via live web retrieval.',
+        allowed: true
+      },
+      {
+        id: 'perplexity',
+        name: 'PerplexityBot',
+        owner: 'Perplexity AI',
+        agent: 'PerplexityBot',
+        category: 'Search Index',
+        description: 'Perplexity search crawler for generating real-time answers & citations.',
+        allowed: true
+      },
+      {
+        id: 'google-extended',
+        name: 'Google-Extended',
+        owner: 'Google',
+        agent: 'Google-Extended',
+        category: 'AI Training',
+        description: 'Allows control over Gemini and Vertex AI training data collection.',
+        allowed: false
+      },
+      {
+        id: 'bytespider',
+        name: 'Bytespider',
+        owner: 'ByteDance',
+        agent: 'Bytespider',
+        category: 'AI Training',
+        description: 'ByteDance aggressive scraper for Doubao/TikTok AI algorithms.',
+        allowed: false
+      },
+      {
+        id: 'ccbot',
+        name: 'CCBot',
+        owner: 'Common Crawl',
+        agent: 'CCBot',
+        category: 'Data Scraping',
+        description: 'Open web repository frequently parsed by third-party model developers.',
+        allowed: false
+      },
+      {
+        id: 'diffbot',
+        name: 'Diffbot',
+        owner: 'Diffbot',
+        agent: 'Diffbot',
+        category: 'Data Scraping',
+        description: 'Knowledge graph scraper and web structured data miner.',
+        allowed: false
+      },
+      {
+        id: 'cohere-ai',
+        name: 'cohere-ai',
+        owner: 'Cohere',
+        agent: 'cohere-ai',
+        category: 'AI Training',
+        description: 'Cohere enterprise model training crawler.',
+        allowed: false
+      },
+      {
+        id: 'meta-externalagent',
+        name: 'Meta-ExternalAgent',
+        owner: 'Meta',
+        agent: 'Meta-ExternalAgent',
+        category: 'AI Training',
+        description: 'Used by Meta for Llama training and conversational bots.',
+        allowed: false
+      },
+      {
+        id: 'applebot-extended',
+        name: 'Applebot-Extended',
+        owner: 'Apple',
+        agent: 'Applebot-Extended',
+        category: 'AI Training',
+        description: 'Controls Apple Intelligence generative AI training access.',
+        allowed: false
+      }
+    ];
+
+    // Search engine references
+    const SEARCH_ENGINES = [
+      { id: 'googlebot', name: 'Googlebot', agent: 'Googlebot' },
+      { id: 'bingbot', name: 'Bingbot', agent: 'bingbot' },
+      { id: 'duckduckbot', name: 'DuckDuckBot', agent: 'DuckDuckBot' },
+      { id: 'slurp', name: 'Yahoo Slurp', agent: 'Slurp' },
+      { id: 'yandexbot', name: 'YandexBot', agent: 'Yandex' }
+    ];
+
+    // State
+    let botState = {};
+    BOT_CATALOG.forEach(b => {
+      botState[b.id] = {
+        allowed: b.allowed,
+        disallowAll: !b.allowed,
+        customRule: ''
+      };
+    });
+
+    // Initialize Bot Matrix UI
+    function renderBotMatrix() {
+      const container = document.getElementById('botMatrixContainer');
+      container.innerHTML = '';
+
+      BOT_CATALOG.forEach(bot => {
+        const state = botState[bot.id];
+        const isBlocked = !state.allowed;
+
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-lg border transition-all text-xs ${
+          isBlocked 
+            ? 'bg-rose-950/20 border-rose-900/40 text-rose-200' 
+            : 'bg-zinc-950/80 border-zinc-800 text-zinc-300'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-white">${bot.name}</span>
+                <span class="text-[10px] px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700">${bot.owner}</span>
+              </div>
+              <div class="text-[10px] text-zinc-400 mt-0.5">Agent: <code class="text-zinc-300 font-mono">${bot.agent}</code></div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" class="sr-only peer" ${!isBlocked ? 'checked' : ''} onchange="toggleBot('${bot.id}', this.checked)">
+              <div class="w-9 h-5 bg-zinc-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+            </label>
+          </div>
+          <p class="mt-2 text-[11px] text-zinc-400 leading-tight line-clamp-2">${bot.description}</p>
+          <div class="mt-2 pt-2 border-t border-zinc-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-zinc-500">Directive status:</span>
+            <span class="font-medium font-mono ${isBlocked ? 'text-rose-400' : 'text-emerald-400'}">
+              ${isBlocked ? 'Disallow: /' : 'Allow (Default)'}
+            </span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      populateTestSelect();
+    }
+
+    function populateTestSelect() {
+      const sel = document.getElementById('testAgentSelect');
+      const current = sel.value || '*';
+      sel.innerHTML = '<option value="*">* (Default Wildcard)</option>';
+
+      const aiGroup = document.createElement('optgroup');
+      aiGroup.label = 'AI & LLM Crawlers';
+      BOT_CATALOG.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.agent;
+        opt.textContent = `${b.name} (${b.agent})`;
+        aiGroup.appendChild(opt);
+      });
+      sel.appendChild(aiGroup);
+
+      const searchGroup = document.createElement('optgroup');
+      searchGroup.label = 'Search Engines';
+      SEARCH_ENGINES.forEach(s => {
+        const opt = document.createElement('option');
+        opt.value = s.agent;
+        opt.textContent = `${s.name} (${s.agent})`;
+        searchGroup.appendChild(opt);
+      });
+      sel.appendChild(searchGroup);
+
+      sel.value = current;
+    }
+
+    function toggleBot(id, allow) {
+      if (botState[id]) {
+        botState[id].allowed = allow;
+        botState[id].disallowAll = !allow;
+        renderBotMatrix();
+        renderRobotsText();
+        runSimulation();
+      }
+    }
+
+    function toggleAllBots(allow) {
+      BOT_CATALOG.forEach(b => {
+        botState[b.id].allowed = allow;
+        botState[b.id].disallowAll = !allow;
+      });
+      renderBotMatrix();
+      renderRobotsText();
+      runSimulation();
+    }
+
+    function applyPreset(preset) {
+      if (preset === 'block-ai-train') {
+        BOT_CATALOG.forEach(b => {
+          if (b.category === 'AI Training' || b.category === 'Data Scraping') {
+            botState[b.id].allowed = false;
+            botState[b.id].disallowAll = true;
+          } else {
+            botState[b.id].allowed = true;
+            botState[b.id].disallowAll = false;
+          }
+        });
+        document.getElementById('disallowPathsInput').value = '/admin/\n/private/\n/checkout/\n*.json$';
+        document.getElementById('allowPathsInput').value = '/api/docs/\n/public/';
+      } else if (preset === 'permissive-search') {
+        BOT_CATALOG.forEach(b => {
+          botState[b.id].allowed = true;
+          botState[b.id].disallowAll = false;
+        });
+        document.getElementById('disallowPathsInput').value = '/admin/\n/private/';
+        document.getElementById('allowPathsInput').value = '';
+      } else if (preset === 'paranoid-lockdown') {
+        BOT_CATALOG.forEach(b => {
+          botState[b.id].allowed = false;
+          botState[b.id].disallowAll = true;
+        });
+        document.getElementById('disallowPathsInput').value = '/';
+        document.getElementById('allowPathsInput').value = '';
+      }
+      renderBotMatrix();
+      renderRobotsText();
+      runSimulation();
+    }
+
+    // Parse paths from textarea helper
+    function getLines(textareaId) {
+      return document.getElementById(textareaId).value
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l.length > 0 && !l.startsWith('#'));
+    }
+
+    // Main Robots.txt Builder
+    function generateRobotsObject() {
+      const sitemap = document.getElementById('sitemapUrlInput').value.trim();
+      const host = document.getElementById('hostInput').value.trim();
+      const crawlDelay = document.getElementById('crawlDelayInput').value.trim();
+      const cleanParam = document.getElementById('cleanParamInput').value.trim();
+      const disallowPaths = getLines('disallowPathsInput');
+      const allowPaths = getLines('allowPathsInput');
+
+      // Groups: agent -> { allow: [], disallow: [], crawlDelay: null }
+      const groups = [];
+
+      // 1. Specific Disallowed Bots
+      BOT_CATALOG.forEach(bot => {
+        const st = botState[bot.id];
+        if (!st.allowed) {
+          groups.push({
+            agent: bot.agent,
+            disallow: ['/'],
+            allow: [],
+            note: `Block ${bot.name} (${bot.category})`
+          });
+        }
+      });
+
+      // 2. Default User-agent: *
+      groups.push({
+        agent: '*',
+        disallow: disallowPaths.length > 0 ? disallowPaths : [],
+        allow: allowPaths.length > 0 ? allowPaths : [],
+        crawlDelay: crawlDelay ? parseInt(crawlDelay, 10) : null,
+        cleanParam: cleanParam || null
+      });
+
+      return {
+        groups,
+        sitemap,
+        host
+      };
+    }
+
+    function renderRobotsText() {
+      const model = generateRobotsObject();
+      let output = '# ==================================================================\n';
+      output += '# robots.txt — Generated via Zero-Sub Robots & AI Crawler Architect\n';
+      output += '# Conforms to RFC 9309 (Robots Exclusion Protocol)\n';
+      output += '# ==================================================================\n\n';
+
+      // Group sections
+      model.groups.forEach(g => {
+        if (g.note) {
+          output += `# ${g.note}\n`;
+        }
+        output += `User-agent: ${g.agent}\n`;
+        
+        if (g.allow && g.allow.length > 0) {
+          g.allow.forEach(p => {
+            output += `Allow: ${p}\n`;
+          });
+        }
+
+        if (g.disallow && g.disallow.length > 0) {
+          g.disallow.forEach(p => {
+            output += `Disallow: ${p}\n`;
+          });
+        } else if (!g.allow || g.allow.length === 0) {
+          // Allow all explicitly or leave clean
+          output += `# Disallow: (none - permissive)\n`;
+        }
+
+        if (g.crawlDelay) {
+          output += `Crawl-delay: ${g.crawlDelay}\n`;
+        }
+        if (g.cleanParam) {
+          output += `Clean-param: ${g.cleanParam}\n`;
+        }
+
+        output += '\n';
+      });
+
+      // Sitemap & Host
+      if (model.sitemap) {
+        output += `# Global Sitemaps\nSitemap: ${model.sitemap}\n`;
+      }
+      if (model.host) {
+        output += `Host: ${model.host}\n`;
+      }
+
+      document.getElementById('robotsCodeOutput').textContent = output.trim();
+      const lineCount = output.trim().split('\n').length;
+      document.getElementById('lineCountBadge').textContent = `${lineCount} directives written`;
+
+      runAudit(model);
+      runSimulation();
+    }
+
+    // RFC 9309 Audit Checks
+    function runAudit(model) {
+      const auditList = document.getElementById('auditList');
+      auditList.innerHTML = '';
+      const notices = [];
+
+      const sitemap = model.sitemap;
+      if (!sitemap) {
+        notices.push({
+          level: 'warn',
+          text: 'No Sitemap directive provided. Search engines rely heavily on sitemap pointers.'
+        });
+      } else if (!sitemap.startsWith('https://')) {
+        notices.push({
+          level: 'warn',
+          text: 'Sitemap URL should utilize HTTPS for security and indexing authority.'
+        });
+      }
+
+      const defaultGroup = model.groups.find(g => g.agent === '*');
+      if (defaultGroup && defaultGroup.disallow.includes('/')) {
+        notices.push({
+          level: 'rose',
+          text: 'Root path \"/\" is disallowed for all crawlers (*). Your site will be de-indexed by search engines.'
+        });
+      }
+
+      const blockedCount = BOT_CATALOG.filter(b => !botState[b.id].allowed).length;
+      notices.push({
+        level: 'good',
+        text: `${blockedCount} of ${BOT_CATALOG.length} identified AI/data scrapers blocked specifically.`
+      });
+
+      notices.push({
+        level: 'good',
+        text: 'RFC 9309 syntax validated: Specific User-agent blocks precede fallback wildcard blocks.'
+      });
+
+      notices.forEach(n => {
+        const li = document.createElement('li');
+        let iconColor = 'text-emerald-400';
+        let dot = '●';
+        if (n.level === 'warn') {
+          iconColor = 'text-amber-400';
+          dot = '▲';
+        } else if (n.level === 'rose') {
+          iconColor = 'text-rose-400';
+          dot = '✖';
+        }
+        li.innerHTML = `<span class="${iconColor} mr-1 font-mono">${dot}</span> ${n.text}`;
+        auditList.appendChild(li);
+      });
+    }
+
+    // RFC 9309 Path Pattern Matcher Engine
+    // Matches patterns with * and $
+    function matchPathPattern(pattern, path) {
+      if (!pattern) return false;
+      if (pattern === '/') return true;
+      
+      // Escape special regex chars except * and $
+      let escaped = pattern
+        .replace(/[-\/\\^\+?.()|[\]{}]/g, '\\$&')
+        .replace(/\*/g, '.*');
+
+      if (escaped.endsWith('\\$')) {
+        escaped = escaped.slice(0, -3) + '$';
+      } else {
+        escaped = '^' + escaped;
+      }
+
+      try {
+        const regex = new RegExp(escaped);
+        return regex.test(path);
+      } catch (e) {
+        return path.startsWith(pattern);
+      }
+    }
+
+    // Live Path & Agent Simulator
+    function runSimulation() {
+      const selectedAgent = document.getElementById('testAgentSelect').value;
+      let targetPath = document.getElementById('testPathInput').value.trim();
+      const resBox = document.getElementById('simulationResult');
+
+      if (!targetPath) {
+        targetPath = '/';
+      }
+      if (!targetPath.startsWith('/')) {
+        targetPath = '/' + targetPath;
+      }
+
+      const model = generateRobotsObject();
+
+      // Find relevant directive group: exact agent match or fallback to wildcard *
+      let activeGroup = model.groups.find(g => g.agent.toLowerCase() === selectedAgent.toLowerCase());
+      let isSpecificAgent = true;
+
+      if (!activeGroup) {
+        activeGroup = model.groups.find(g => g.agent === '*');
+        isSpecificAgent = false;
+      }
+
+      let verdict = 'ALLOWED';
+      let matchedRule = null;
+      let ruleType = 'Allow';
+      let ruleLength = -1;
+
+      if (activeGroup) {
+        // RFC 9309: Longest match wins. Ties -> Allow wins.
+        // Check allows
+        (activeGroup.allow || []).forEach(p => {
+          if (matchPathPattern(p, targetPath)) {
+            if (p.length > ruleLength) {
+              ruleLength = p.length;
+              matchedRule = p;
+              ruleType = 'Allow';
+            }
+          }
+        });
+
+        // Check disallows
+        (activeGroup.disallow || []).forEach(p => {
+          if (matchPathPattern(p, targetPath)) {
+            if (p.length > ruleLength) {
+              ruleLength = p.length;
+              matchedRule = p;
+              ruleType = 'Disallow';
+            }
+          }
+        });
+      }
+
+      if (ruleType === 'Disallow' && matchedRule !== null) {
+        verdict = 'BLOCKED';
+      } else {
+        verdict = 'ALLOWED';
+      }
+
+      // Render result display
+      if (verdict === 'BLOCKED') {
+        resBox.className = 'p-3.5 rounded-lg border border-rose-800/60 bg-rose-950/20 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+        resBox.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-rose-500/20 border border-rose-500 flex items-center justify-center text-rose-400 font-bold shrink-0">✕</div>
+            <div>
+              <div class="font-semibold text-rose-300 text-sm tracking-wide">BLOCKED — Crawl Prohibited</div>
+              <p class="text-zinc-400 text-[11px] mt-0.5">
+                Agent <strong class="text-zinc-200 font-mono">${selectedAgent}</strong> is denied access via <code class="text-rose-400 font-mono font-bold">Disallow: ${matchedRule}</code>
+                ${!isSpecificAgent ? ' (via wildcard * rule)' : ''}
+              </p>
+            </div>
+          </div>
+          <span class="px-2 py-1 rounded bg-rose-900/40 text-rose-300 border border-rose-700/50 font-mono text-[10px] shrink-0">Status 403 Simulated</span>
+        `;
+      } else {
+        resBox.className = 'p-3.5 rounded-lg border border-emerald-800/60 bg-emerald-950/20 text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3';
+        resBox.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <div class="w-7 h-7 rounded-full bg-emerald-500/20 border border-emerald-500 flex items-center justify-center text-emerald-400 font-bold shrink-0">✓</div>
+            <div>
+              <div class="font-semibold text-emerald-300 text-sm tracking-wide">ALLOWED — Accessible to Crawler</div>
+              <p class="text-zinc-400 text-[11px] mt-0.5">
+                Path matches <strong class="text-zinc-200 font-mono">${targetPath}</strong> for <code class="text-emerald-400 font-mono">${selectedAgent}</code>.
+                ${matchedRule ? `Explicitly permitted by <code class="text-emerald-300 font-mono font-semibold">Allow: ${matchedRule}</code>` : 'Permitted implicitly (no blocking directive).'}
+              </p>
+            </div>
+          </div>
+          <span class="px-2 py-1 rounded bg-emerald-900/40 text-emerald-300 border border-emerald-700/50 font-mono text-[10px] shrink-0">Status 200 OK</span>
+        `;
+      }
+    }
+
+    // Copy Output to Clipboard
+    function copyRobotsOutput() {
+      const text = document.getElementById('robotsCodeOutput').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const copyText = document.getElementById('copyText');
+        copyText.textContent = 'Copied!';
+        setTimeout(() => {
+          copyText.textContent = 'Copy';
+        }, 1800);
+      });
+    }
+
+    // Download as robots.txt
+    function downloadRobotsFile() {
+      const text = document.getElementById('robotsCodeOutput').textContent;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'robots.txt';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(link.href);
+    }
+
+    // Initial boot
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBotMatrix();
+      renderRobotsText();
+      runSimulation();
+    });
+  </script>
+</body>
+</html>

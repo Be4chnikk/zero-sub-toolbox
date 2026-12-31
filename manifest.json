@@ -1,5 +1,10 @@
 [
   {
+    "slug": "robots-txt-ai-crawler-architect",
+    "title": "Robots.txt & AI Crawler Architect — Directive Generator & Bot Simulator",
+    "description": "Generate, test, and audit robots.txt directives for AI scrapers (GPTBot, ClaudeBot, Perplexity), and search crawlers. Simulate real-time URL path matching and inspect crawler policies locally."
+  },
+  {
     "slug": "cidr-subnet-network-architect",
     "title": "CIDR Subnet Architect & VPC Planner — Zero-Sub Toolbox",
     "description": "Interactive IPv4 CIDR subnet calculator, VLSM partition slicer, and cloud VPC planner. Calculate usable IP ranges, wildcard masks, binary bitmaps, and export Terraform, AWS, and Cisco configurations locally."
