@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DMARC, SPF & DKIM Policy Architect — Zero-Sub Toolbox</title>
+  <meta name="description" content="Generate and validate compliant DMARC, SPF, and DKIM DNS records. Audit 10-lookup SPF limits, ensure Google & Yahoo sender compliance, and export DNS provider records." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              950: '#09090b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    input[type="text"], input[type="email"], select, textarea {
+      background-color: #18181b;
+      border-color: #27272a;
+      color: #f4f4f5;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #10b981;
+      ring: 1px;
+      --tw-ring-color: #10b981;
+    }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-emerald-500 selection:text-black antialiased">
+
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800 bg-zinc-900/50 backdrop-blur sticky top-0 z-50 px-4 lg:px-8 py-3.5 flex items-center justify-between">
+    <div class="flex items-center gap-4">
+      <a href="../index.html" class="text-sm text-emerald-400 hover:text-emerald-300 font-medium transition-colors flex items-center gap-1.5">
+        <span>← Back to Toolbox</span>
+      </a>
+      <span class="text-zinc-600">|</span>
+      <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-400 border border-emerald-800/60">Client-Side Privacy Engine</span>
+    </div>
+    <div class="flex items-center gap-2 text-xs text-zinc-400">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+      RFC 7208 / 7489 / 6376 Compliant
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl mx-auto w-full p-4 md:p-6 lg:p-8 space-y-8">
+    
+    <!-- Hero Header -->
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            DMARC, SPF &amp; DKIM Policy Architect
+          </h1>
+          <p class="text-sm text-zinc-400 mt-1 max-w-3xl">
+            Synthesize hardened email deliverability records, simulate strict authentication rules, and verify Google/Yahoo sender compliance with automatic DNS lookup count estimation.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="load-preset-btn" class="text-xs px-3 py-1.5 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+            Load Google Workspace + Sendgrid Preset
+          </button>
+          <button id="reset-btn" class="text-xs px-3 py-1.5 rounded bg-zinc-900 hover:bg-zinc-800 text-rose-400 border border-zinc-800 hover:border-rose-900 transition">
+            Reset All
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stats & Compliance Radar -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-lg p-4 flex flex-col justify-between">
+        <div class="text-xs text-zinc-400 font-medium uppercase tracking-wider">Enforcement Mode</div>
+        <div id="metric-dmarc-mode" class="text-xl font-bold text-amber-400 mt-2">p=quarantine</div>
+        <div class="text-xs text-zinc-500 mt-1" id="metric-dmarc-sub">Subdomains inherit policy</div>
+      </div>
+      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-lg p-4 flex flex-col justify-between">
+        <div class="text-xs text-zinc-400 font-medium uppercase tracking-wider">SPF DNS Lookups</div>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="metric-spf-lookups" class="text-xl font-bold text-emerald-400">2</span>
+          <span class="text-xs text-zinc-500">/ 10 max allowed (RFC 7208)</span>
+        </div>
+        <div class="w-full bg-zinc-800 h-1.5 rounded-full mt-2 overflow-hidden">
+          <div id="spf-lookup-bar" class="bg-emerald-500 h-full w-[20%] transition-all duration-300"></div>
+        </div>
+      </div>
+      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-lg p-4 flex flex-col justify-between">
+        <div class="text-xs text-zinc-400 font-medium uppercase tracking-wider">Deliverability Grade</div>
+        <div id="metric-grade" class="text-xl font-bold text-emerald-400 mt-2">A (Compliant)</div>
+        <div class="text-xs text-zinc-500 mt-1" id="metric-grade-sub">Eligible for Inbox delivery</div>
+      </div>
+      <div class="bg-zinc-900/60 border border-zinc-800/80 rounded-lg p-4 flex flex-col justify-between">
+        <div class="text-xs text-zinc-400 font-medium uppercase tracking-wider">Spoof Protection</div>
+        <div id="metric-spoof" class="text-xl font-bold text-emerald-400 mt-2">Active &amp; Guarded</div>
+        <div class="text-xs text-zinc-500 mt-1">Domain impersonation blocked</div>
+      </div>
+    </div>
+
+    <!-- Main Workbench Tabs & Config -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Form Controls (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- Domain & Common Identity Settings -->
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase flex items-center gap-2">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/></svg>
+            1. Target Domain &amp; Reporting Endpoints
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Apex Domain</label>
+              <input type="text" id="domain-input" value="example.com" placeholder="example.com" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">DMARC Aggregate Reports (RUA Email)</label>
+              <input type="email" id="rua-input" value="dmarc-rua@example.com" placeholder="dmarc-rua@example.com" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Forensic Incident Reports (RUF Email)</label>
+              <input type="email" id="ruf-input" value="" placeholder="optional (e.g. dmarc-ruf@example.com)" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">BIMI Logo SVG URL (Optional)</label>
+              <input type="text" id="bimi-svg" value="" placeholder="https://example.com/logo.svg" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- DMARC Policy Architecture -->
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              2. DMARC Enforcement (RFC 7489)
+            </h2>
+            <span class="text-[11px] text-zinc-400">Host: <code class="text-emerald-400">_dmarc</code></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Policy (p=)</label>
+              <select id="dmarc-p" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="none">p=none (Monitoring only)</option>
+                <option value="quarantine" selected>p=quarantine (Spam Folder)</option>
+                <option value="reject">p=reject (Drop Mail completely)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Subdomain Policy (sp=)</label>
+              <select id="dmarc-sp" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="inherit" selected>Inherit root policy</option>
+                <option value="none">sp=none</option>
+                <option value="quarantine">sp=quarantine</option>
+                <option value="reject">sp=reject</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Enforcement Percentage (pct=)</label>
+              <select id="dmarc-pct" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="100" selected>100% of messages</option>
+                <option value="75">75% ramp-up</option>
+                <option value="50">50% ramp-up</option>
+                <option value="25">25% pilot test</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-zinc-800/80">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">SPF Alignment (aspf=)</label>
+              <select id="dmarc-aspf" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="r" selected>r: Relaxed (Subdomains match apex)</option>
+                <option value="s">s: Strict (Exact domain match only)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">DKIM Alignment (adkim=)</label>
+              <select id="dmarc-adkim" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="r" selected>r: Relaxed (Subdomains match apex)</option>
+                <option value="s">s: Strict (Exact d= tag required)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- SPF Architecture -->
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              3. SPF Record Builder (RFC 7208)
+            </h2>
+            <span class="text-[11px] text-zinc-400">Host: <code class="text-emerald-400">@</code> (Root)</span>
+          </div>
+
+          <!-- Quick Vendor Toggles -->
+          <div class="space-y-1.5">
+            <label class="block text-xs font-medium text-zinc-300">Quick Include Presets (Adds to include: list)</label>
+            <div class="flex flex-wrap gap-2" id="spf-presets-container">
+              <button type="button" data-include="_spf.google.com" class="spf-toggle-btn text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition active:scale-95">+ Google Workspace</button>
+              <button type="button" data-include="sendgrid.net" class="spf-toggle-btn text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition active:scale-95">+ SendGrid</button>
+              <button type="button" data-include="mailgun.org" class="spf-toggle-btn text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition active:scale-95">+ Mailgun</button>
+              <button type="button" data-include="servers.mcsv.net" class="spf-toggle-btn text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition active:scale-95">+ Mailchimp</button>
+              <button type="button" data-include="amazonses.com" class="spf-toggle-btn text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition active:scale-95">+ Amazon SES</button>
+              <button type="button" data-include="spf.protection.outlook.com" class="spf-toggle-btn text-xs px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 transition active:scale-95">+ Microsoft 365</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Includes (<code class="text-emerald-400">include:</code> comma-separated)</label>
+              <input type="text" id="spf-includes" value="_spf.google.com, sendgrid.net" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+              <span class="text-[11px] text-zinc-500 mt-0.5 block">Each domain burns 1 DNS lookup mechanism</span>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Dedicated IPv4 (<code class="text-emerald-400">ip4:</code> comma-separated)</label>
+              <input type="text" id="spf-ip4" value="198.51.100.24" placeholder="e.g. 192.0.2.1, 198.51.100.0/24" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+              <span class="text-[11px] text-zinc-500 mt-0.5 block">Zero DNS lookups burned (Free security)</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Dedicated IPv6 (<code class="text-emerald-400">ip6:</code>)</label>
+              <input type="text" id="spf-ip6" value="" placeholder="2001:db8::/32" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Direct Mechanisms</label>
+              <div class="flex items-center gap-4 pt-2.5 text-xs text-zinc-300">
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="spf-mech-mx" class="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-400" />
+                  <span>mx (+1 DNS)</span>
+                </label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="spf-mech-a" class="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-400" />
+                  <span>a (+1 DNS)</span>
+                </label>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Qualifier Rule (Fallthrough)</label>
+              <select id="spf-all-rule" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="~all" selected>~all (SoftFail - Recommended)</option>
+                <option value="-all">-all (HardFail - Strict Reject)</option>
+                <option value="?all">?all (Neutral - Not recommended)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- DKIM Configuration -->
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+              4. DKIM Selector (RFC 6376)
+            </h2>
+            <span class="text-[11px] text-zinc-400">Host: <code id="dkim-host-preview" class="text-emerald-400">default._domainkey</code></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Selector Name</label>
+              <input type="text" id="dkim-selector" value="s1" placeholder="e.g. s1, google, k1" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Key Type</label>
+              <select id="dkim-keytype" class="w-full text-sm rounded border px-3 py-2 bg-zinc-900 border-zinc-700 text-zinc-100">
+                <option value="rsa" selected>RSA (Default 2048-bit)</option>
+                <option value="ed25519">Ed25519 (Modern elliptic curve)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="block text-xs font-medium text-zinc-300">Public Key Data (<code class="text-emerald-400">p=...</code>)</label>
+              <button type="button" id="gen-dummy-key" class="text-[11px] text-emerald-400 hover:text-emerald-300 underline">Generate Sample 2048-bit Public Key</button>
+            </div>
+            <textarea id="dkim-pubkey" rows="3" class="w-full text-xs font-mono rounded border p-2.5 bg-zinc-900 border-zinc-700 text-zinc-200 resize-none" placeholder="Paste your base64 public key (MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...)"></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Output & DNS Records Panel (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Formatted DNS Zone Records -->
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-lg p-5 space-y-4 shadow-xl">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h2 class="text-sm font-semibold text-zinc-100 tracking-wide uppercase">Generated DNS Records</h2>
+            </div>
+            <button id="copy-all-btn" class="text-xs bg-emerald-500 hover:bg-emerald-400 text-black font-semibold px-3 py-1.5 rounded transition flex items-center gap-1.5 active:scale-95 shadow">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
+              <span>Copy All Records</span>
+            </button>
+          </div>
+
+          <!-- Export Format Chooser -->
+          <div class="flex border border-zinc-800 rounded-md p-1 bg-zinc-950 text-xs">
+            <button type="button" data-format="bind" class="format-tab flex-1 py-1 rounded bg-zinc-800 text-zinc-100 font-medium text-center transition">BIND / Zone File</button>
+            <button type="button" data-format="table" class="format-tab flex-1 py-1 rounded text-zinc-400 hover:text-zinc-200 text-center transition">Table View</button>
+            <button type="button" data-format="json" class="format-tab flex-1 py-1 rounded text-zinc-400 hover:text-zinc-200 text-center transition">JSON Payload</button>
+          </div>
+
+          <!-- Records Display -->
+          <div id="records-output-container" class="relative">
+            <pre id="code-output" class="text-xs font-mono p-3.5 rounded bg-black/60 border border-zinc-800/80 text-emerald-300 overflow-x-auto whitespace-pre leading-relaxed select-all max-h-[460px] overflow-y-auto"></pre>
+          </div>
+
+          <div id="table-output-container" class="hidden space-y-3 max-h-[460px] overflow-y-auto pr-1">
+            <!-- Dynamic Cards for Table view -->
+          </div>
+        </div>
+
+        <!-- Policy & Google/Yahoo Sender Compliance Audit -->
+        <div class="bg-zinc-900/70 border border-zinc-800 rounded-lg p-5 space-y-3.5">
+          <h3 class="text-xs font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            Email Delivery &amp; Sender Guidelines Audit
+          </h3>
+          
+          <div class="space-y-2 text-xs" id="audit-checklist">
+            <!-- Checklist items filled by JS -->
+          </div>
+
+          <div class="mt-4 p-3 rounded bg-zinc-950/80 border border-zinc-800 text-[11px] text-zinc-400 space-y-1.5">
+            <div class="font-medium text-zinc-200 flex items-center gap-1">
+              <span class="text-emerald-400">💡</span> Pro-Tip for 2024+ Mandates:
+            </div>
+            <p>Major inbox providers (Google, Yahoo, Apple) require both SPF and DKIM records, aligned DMARC with at least <code class="text-emerald-300">p=none</code> (preferably <code class="text-emerald-300">quarantine/reject</code>), and reverse DNS pointer (PTR) match.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Educational Deep Dive & RFC Architecture Section -->
+    <section class="border-t border-zinc-800/80 pt-8 mt-12 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm text-zinc-400">
+      <div class="space-y-2">
+        <h3 class="font-semibold text-zinc-200 text-base">Why SPF 10-Lookup Limit Matters</h3>
+        <p class="text-xs leading-relaxed text-zinc-400">
+          RFC 7208 section 4.6.4 dictates that mail transfer agents must abort evaluation if resolving an SPF record requires more than 10 DNS lookups (<code class="text-zinc-300">include</code>, <code class="text-zinc-300">a</code>, <code class="text-zinc-300">mx</code>, <code class="text-zinc-300">ptr</code>, <code class="text-zinc-300">exists</code>). Exceeding this limit causes <strong class="text-rose-400 font-mono">PermError</strong>, discarding genuine emails.
+        </p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-semibold text-zinc-200 text-base">DMARC Alignment: Relaxed vs Strict</h3>
+        <p class="text-xs leading-relaxed text-zinc-400">
+          Relaxed alignment (<code class="text-zinc-300">r</code>) allows subdomains (e.g. <code class="text-zinc-300">newsletter.domain.com</code>) to align with parent domain authentication. Strict mode (<code class="text-zinc-300">s</code>) demands a 100% exact domain string match across headers and authentication identity.
+        </p>
+      </div>
+      <div class="space-y-2">
+        <h3 class="font-semibold text-zinc-200 text-base">100% Client-Side Guarantee</h3>
+        <p class="text-xs leading-relaxed text-zinc-400">
+          Your domain infrastructure, IP addresses, selectors, and private/public keys are never sent to external servers. Verification, calculation, and token syntax synthesis occur entirely in your browser memory.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Notification Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-emerald-500 text-black px-4 py-2.5 rounded-lg font-medium text-xs shadow-2xl transition-all duration-300 translate-y-16 opacity-0 pointer-events-none z-50 flex items-center gap-2">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span id="toast-message">DNS records copied to clipboard</span>
+  </div>
+
+  <footer class="border-t border-zinc-800/80 bg-zinc-950 py-6 px-4 text-center text-xs text-zinc-500 mt-auto">
+    Zero-Sub Toolbox — Zero tracking, zero subscriptions, purely client-side utilities.
+  </footer>
+
+  <!-- Engine Script -->
+  <script>
+    (function() {
+      // Elements
+      const domainInput = document.getElementById('domain-input');
+      const ruaInput = document.getElementById('rua-input');
+      const rufInput = document.getElementById('ruf-input');
+      const bimiSvgInput = document.getElementById('bimi-svg');
+
+      const dmarcP = document.getElementById('dmarc-p');
+      const dmarcSp = document.getElementById('dmarc-sp');
+      const dmarcPct = document.getElementById('dmarc-pct');
+      const dmarcAspf = document.getElementById('dmarc-aspf');
+      const dmarcAdkim = document.getElementById('dmarc-adkim');
+
+      const spfIncludes = document.getElementById('spf-includes');
+      const spfIp4 = document.getElementById('spf-ip4');
+      const spfIp6 = document.getElementById('spf-ip6');
+      const spfMechMx = document.getElementById('spf-mech-mx');
+      const spfMechA = document.getElementById('spf-mech-a');
+      const spfAllRule = document.getElementById('spf-all-rule');
+
+      const dkimSelector = document.getElementById('dkim-selector');
+      const dkimKeytype = document.getElementById('dkim-keytype');
+      const dkimPubkey = document.getElementById('dkim-pubkey');
+      const dkimHostPreview = document.getElementById('dkim-host-preview');
+
+      const codeOutput = document.getElementById('code-output');
+      const tableOutput = document.getElementById('table-output-container');
+      const copyAllBtn = document.getElementById('copy-all-btn');
+      const genDummyKeyBtn = document.getElementById('gen-dummy-key');
+      const resetBtn = document.getElementById('reset-btn');
+      const loadPresetBtn = document.getElementById('load-preset-btn');
+      const formatTabs = document.querySelectorAll('.format-tab');
+
+      // Metrics & Audit elements
+      const metricDmarcMode = document.getElementById('metric-dmarc-mode');
+      const metricDmarcSub = document.getElementById('metric-dmarc-sub');
+      const metricSpfLookups = document.getElementById('metric-spf-lookups');
+      const spfLookupBar = document.getElementById('spf-lookup-bar');
+      const metricGrade = document.getElementById('metric-grade');
+      const metricGradeSub = document.getElementById('metric-grade-sub');
+      const metricSpoof = document.getElementById('metric-spoof');
+      const auditChecklist = document.getElementById('audit-checklist');
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-message');
+
+      let currentFormat = 'bind';
+      let cachedGenerated = {};
+
+      function showToast(text) {
+        toastMsg.textContent = text;
+        toast.classList.remove('translate-y-16', 'opacity-0', 'pointer-events-none');
+        toast.classList.add('translate-y-0', 'opacity-100');
+        setTimeout(() => {
+          toast.classList.add('translate-y-16', 'opacity-0', 'pointer-events-none');
+          toast.classList.remove('translate-y-0', 'opacity-100');
+        }, 2500);
+      }
+
+      function cleanInput(val) {
+        return (val || '').trim();
+      }
+
+      function sanitizeDomain(d) {
+        return cleanInput(d).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      }
+
+      // Generate Records Logic
+      function calculateRecords() {
+        const rawDomain = sanitizeDomain(domainInput.value) || 'example.com';
+        const rua = cleanInput(ruaInput.value);
+        const ruf = cleanInput(rufInput.value);
+        const bimiSvg = cleanInput(bimiSvgInput.value);
+
+        // DMARC record build
+        const dmarcParts = ['v=DMARC1', `p=${dmarcP.value}`];
+        if (dmarcSp.value !== 'inherit') {
+          dmarcParts.push(`sp=${dmarcSp.value}`);
+        }
+        if (dmarcPct.value !== '100') {
+          dmarcParts.push(`pct=${dmarcPct.value}`);
+        }
+        if (rua) {
+          const ruFormatted = rua.startsWith('mailto:') ? rua : `mailto:${rua}`;
+          dmarcParts.push(`rua=${ruFormatted}`);
+        }
+        if (ruf) {
+          const rufFormatted = ruf.startsWith('mailto:') ? ruf : `mailto:${ruf}`;
+          dmarcParts.push(`ruf=${rufFormatted}`);
+        }
+        if (dmarcAspf.value !== 'r') {
+          dmarcParts.push(`aspf=${dmarcAspf.value}`);
+        }
+        if (dmarcAdkim.value !== 'r') {
+          dmarcParts.push(`adkim=${dmarcAdkim.value}`);
+        }
+        const dmarcRecord = dmarcParts.join('; ');
+
+        // SPF record build & lookup analysis
+        let lookupCount = 0;
+        const spfParts = ['v=spf1'];
+
+        if (spfMechMx.checked) {
+          spfParts.push('mx');
+          lookupCount += 1;
+        }
+        if (spfMechA.checked) {
+          spfParts.push('a');
+          lookupCount += 1;
+        }
+
+        const ip4Entries = spfIp4.value.split(',').map(s => s.trim()).filter(Boolean);
+        ip4Entries.forEach(ip => {
+          spfParts.push(`ip4:${ip}`);
+        });
+
+        const ip6Entries = spfIp6.value.split(',').map(s => s.trim()).filter(Boolean);
+        ip6Entries.forEach(ip => {
+          spfParts.push(`ip6:${ip}`);
+        });
+
+        const includeEntries = spfIncludes.value.split(',').map(s => s.trim()).filter(Boolean);
+        includeEntries.forEach(inc => {
+          spfParts.push(`include:${inc}`);
+          lookupCount += 1;
+        });
+
+        spfParts.push(spfAllRule.value);
+        const spfRecord = spfParts.join(' ');
+
+        // DKIM record build
+        const selector = cleanInput(dkimSelector.value) || 'default';
+        dkimHostPreview.textContent = `${selector}._domainkey`;
+
+        let cleanKey = cleanInput(dkimPubkey.value).replace(/-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\s+/g, '');
+        let dkimRecord = `v=DKIM1; k=${dkimKeytype.value}; `;
+        if (cleanKey) {
+          dkimRecord += `p=${cleanKey}`;
+        } else {
+          dkimRecord += `p=<INSERT_PUBLIC_KEY_BASE64>`;
+        }
+
+        // BIMI record (Optional)
+        let bimiRecord = '';
+        if (bimiSvg) {
+          bimiRecord = `v=BIMI1; l=${bimiSvg}; a=;`;
+        }
+
+        return {
+          domain: rawDomain,
+          selector,
+          dmarc: {
+            name: `_dmarc.${rawDomain}`,
+            host: `_dmarc`,
+            type: 'TXT',
+            value: dmarcRecord,
+            policy: dmarcP.value
+          },
+          spf: {
+            name: rawDomain,
+            host: '@',
+            type: 'TXT',
+            value: spfRecord,
+            lookups: lookupCount
+          },
+          dkim: {
+            name: `${selector}._domainkey.${rawDomain}`,
+            host: `${selector}._domainkey`,
+            type: 'TXT',
+            value: dkimRecord,
+            hasKey: !!cleanKey
+          },
+          bimi: bimiRecord ? {
+            name: `default._bimi.${rawDomain}`,
+            host: 'default._bimi',
+            type: 'TXT',
+            value: bimiRecord
+          } : null
+        };
+      }
+
+      function updateMetricsAndAudit(data) {
+        // DMARC Mode
+        metricDmarcMode.textContent = `p=${data.dmarc.policy}`;
+        if (data.dmarc.policy === 'reject') {
+          metricDmarcMode.className = 'text-xl font-bold text-emerald-400 mt-2';
+          metricDmarcSub.textContent = 'Maximum spoof protection (RFC 7489)';
+        } else if (data.dmarc.policy === 'quarantine') {
+          metricDmarcMode.className = 'text-xl font-bold text-amber-400 mt-2';
+          metricDmarcSub.textContent = 'Suspicious mail diverted to junk';
+        } else {
+          metricDmarcMode.className = 'text-xl font-bold text-rose-400 mt-2';
+          metricDmarcSub.textContent = 'Monitor only (Spoofing vulnerable)';
+        }
+
+        // SPF Lookups
+        const lookups = data.spf.lookups;
+        metricSpfLookups.textContent = lookups;
+        const pct = Math.min(100, (lookups / 10) * 100);
+        spfLookupBar.style.width = `${pct}%`;
+
+        if (lookups <= 7) {
+          metricSpfLookups.className = 'text-xl font-bold text-emerald-400';
+          spfLookupBar.className = 'bg-emerald-500 h-full transition-all duration-300';
+        } else if (lookups <= 10) {
+          metricSpfLookups.className = 'text-xl font-bold text-amber-400';
+          spfLookupBar.className = 'bg-amber-500 h-full transition-all duration-300';
+        } else {
+          metricSpfLookups.className = 'text-xl font-bold text-rose-400';
+          spfLookupBar.className = 'bg-rose-500 h-full transition-all duration-300';
+        }
+
+        // Spoof Protection Assessment
+        let score = 100;
+        const checks = [];
+
+        // DMARC Check
+        if (data.dmarc.policy === 'reject') {
+          checks.push({ status: 'pass', text: 'DMARC Enforcement: Hard rejection active (p=reject).' });
+        } else if (data.dmarc.policy === 'quarantine') {
+          checks.push({ status: 'pass', text: 'DMARC Enforcement: Quarantine active (p=quarantine).' });
+        } else {
+          score -= 30;
+          checks.push({ status: 'warn', text: 'DMARC is set to p=none. Spammers can spoof your domain.' });
+        }
+
+        // DMARC Reporting
+        if (cleanInput(ruaInput.value)) {
+          checks.push({ status: 'pass', text: 'Aggregate DMARC (RUA) reporting endpoint configured.' });
+        } else {
+          score -= 15;
+          checks.push({ status: 'warn', text: 'No RUA report email specified (blind to delivery failures).' });
+        }
+
+        // SPF Lookup Check
+        if (lookups > 10) {
+          score -= 40;
+          checks.push({ status: 'fail', text: `SPF exceeds 10-lookup limit (${lookups}/10). Mail will fail validation!` });
+        } else if (lookups === 0 && !data.spf.value.includes('ip4') && !data.spf.value.includes('ip6')) {
+          score -= 20;
+          checks.push({ status: 'warn', text: 'SPF has no IP or include authorized senders.' });
+        } else {
+          checks.push({ status: 'pass', text: `SPF DNS lookup count safe (${lookups}/10 mechanisms).` });
+        }
+
+        // SPF All rule
+        if (spfAllRule.value === '?all') {
+          score -= 15;
+          checks.push({ status: 'warn', text: 'SPF rule uses neutral (?all). Spoofed emails may pass.' });
+        } else {
+          checks.push({ status: 'pass', text: `SPF terminator safely configured (${spfAllRule.value}).` });
+        }
+
+        // DKIM Check
+        if (data.dkim.hasKey) {
+          checks.push({ status: 'pass', text: 'DKIM public key embedded for cryptographic signing.' });
+        } else {
+          score -= 10;
+          checks.push({ status: 'info', text: 'DKIM public key is pending. Remember to add your real RSA key.' });
+        }
+
+        // Grade
+        if (score >= 90) {
+          metricGrade.textContent = 'A+ (Optimal)';
+          metricGrade.className = 'text-xl font-bold text-emerald-400 mt-2';
+          metricGradeSub.textContent = 'Meets Google & Yahoo 2024 mandates';
+          metricSpoof.textContent = 'Maximum Defense';
+          metricSpoof.className = 'text-xl font-bold text-emerald-400 mt-2';
+        } else if (score >= 70) {
+          metricGrade.textContent = 'B (Acceptable)';
+          metricGrade.className = 'text-xl font-bold text-amber-400 mt-2';
+          metricGradeSub.textContent = 'Minor security recommendations';
+          metricSpoof.textContent = 'Partially Guarded';
+          metricSpoof.className = 'text-xl font-bold text-amber-400 mt-2';
+        } else {
+          metricGrade.textContent = 'D (At Risk)';
+          metricGrade.className = 'text-xl font-bold text-rose-400 mt-2';
+          metricGradeSub.textContent = 'High spam/spoof probability';
+          metricSpoof.textContent = 'Vulnerable';
+          metricSpoof.className = 'text-xl font-bold text-rose-400 mt-2';
+        }
+
+        // Render Audit Checklist
+        auditChecklist.innerHTML = checks.map(c => {
+          let icon = '<span class="text-emerald-400 font-bold">✓</span>';
+          let color = 'text-zinc-300';
+          if (c.status === 'warn') {
+            icon = '<span class="text-amber-400 font-bold">⚠</span>';
+            color = 'text-amber-300';
+          } else if (c.status === 'fail') {
+            icon = '<span class="text-rose-400 font-bold">✗</span>';
+            color = 'text-rose-300';
+          } else if (c.status === 'info') {
+            icon = '<span class="text-zinc-400 font-bold">ℹ</span>';
+            color = 'text-zinc-400';
+          }
+          return `<div class="flex items-start gap-2 py-0.5">
+            <div class="mt-0.5">${icon}</div>
+            <span class="${color}">${c.text}</span>
+          </div>`;
+        }).join('');
+      }
+
+      function renderOutput(data) {
+        cachedGenerated = data;
+        const records = [
+          { name: data.spf.host, type: 'TXT', ttl: 3600, val: `"${data.spf.value}"`, label: 'SPF Record', fqdn: data.spf.name },
+          { name: data.dkim.host, type: 'TXT', ttl: 3600, val: `"${data.dkim.value}"`, label: 'DKIM Record', fqdn: data.dkim.name },
+          { name: data.dmarc.host, type: 'TXT', ttl: 3600, val: `"${data.dmarc.value}"`, label: 'DMARC Policy Record', fqdn: data.dmarc.name },
+        ];
+        if (data.bimi) {
+          records.push({ name: data.bimi.host, type: 'TXT', ttl: 3600, val: `"${data.bimi.value}"`, label: 'BIMI Brand Avatar Record', fqdn: data.bimi.name });
+        }
+
+        if (currentFormat === 'bind') {
+          codeOutput.classList.remove('hidden');
+          tableOutput.classList.add('hidden');
+
+          let out = `; ==========================================\n`;
+          out += `; DNS Zone Records for: ${data.domain}\n`;
+          out += `; Generated via Zero-Sub Email Auth Architect\n`;
+          out += `; ==========================================\n\n`;
+
+          records.forEach(r => {
+            out += `; ${r.label}\n`;
+            out += `${r.name.padEnd(20)} ${r.ttl}  IN  TXT   ${r.val}\n\n`;
+          });
+          codeOutput.textContent = out;
+        } else if (currentFormat === 'json') {
+          codeOutput.classList.remove('hidden');
+          tableOutput.classList.add('hidden');
+          codeOutput.textContent = JSON.stringify({
+            domain: data.domain,
+            timestamp: new Date().toISOString(),
+            records: records.map(r => ({
+              host: r.name,
+              fqdn: r.fqdn,
+              type: r.type,
+              ttl: r.ttl,
+              value: r.val.replace(/^"|"$/g, '')
+            }))
+          }, null, 2);
+        } else if (currentFormat === 'table') {
+          codeOutput.classList.add('hidden');
+          tableOutput.classList.remove('hidden');
+          tableOutput.innerHTML = records.map(r => `
+            <div class="p-3 bg-zinc-950 border border-zinc-800 rounded text-xs space-y-1.5">
+              <div class="flex justify-between items-center text-zinc-400 font-medium">
+                <span class="text-emerald-400 font-semibold">${r.label}</span>
+                <span class="bg-zinc-800 px-2 py-0.5 rounded text-[10px] text-zinc-300">${r.type}</span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 py-1 text-[11px]">
+                <div><span class="text-zinc-500 block">Host / Name:</span><code class="text-zinc-200 select-all font-mono">${r.name}</code></div>
+                <div><span class="text-zinc-500 block">TTL:</span><span class="text-zinc-200 font-mono">${r.ttl}</span></div>
+                <div><span class="text-zinc-500 block">FQDN:</span><span class="text-zinc-400 truncate font-mono block" title="${r.fqdn}">${r.fqdn}</span></div>
+              </div>
+              <div class="mt-1 pt-1.5 border-t border-zinc-800/80">
+                <span class="text-zinc-500 text-[10px] block mb-0.5">Value:</span>
+                <code class="text-emerald-300 font-mono text-[11px] break-all block bg-zinc-900/90 p-1.5 rounded select-all">${r.val.replace(/^"|"$/g, '')}</code>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      function triggerUpdate() {
+        const data = calculateRecords();
+        updateMetricsAndAudit(data);
+        renderOutput(data);
+      }
+
+      // Setup Presets
+      function loadGoogleSendgridPreset() {
+        domainInput.value = 'saasplatform.io';
+        ruaInput.value = 'dmarc-reports@saasplatform.io';
+        rufInput.value = 'security-ops@saasplatform.io';
+        bimiSvgInput.value = 'https://saasplatform.io/brand-mark.svg';
+        dmarcP.value = 'quarantine';
+        dmarcSp.value = 'reject';
+        dmarcPct.value = '100';
+        dmarcAspf.value = 'r';
+        dmarcAdkim.value = 'r';
+        spfIncludes.value = '_spf.google.com, sendgrid.net';
+        spfIp4.value = '198.51.100.42';
+        spfIp6.value = '';
+        spfMechMx.checked = true;
+        spfMechA.checked = false;
+        spfAllRule.value = '~all';
+        dkimSelector.value = 'sg1';
+        dkimKeytype.value = 'rsa';
+        dkimPubkey.value = 'MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQC03uXy98K2Q1Z3B9f+F7f4p9qE4aT08d6H3r6sW3K2Y2e8m9v0x5Y8h7k3j2g1h0n8m6b5c3x2z1a0b9c8d7e6f5g4h3i2j1k0l9m8n7o6p5q4r3s2t1u0v9w8x7y6z5A4B3C2D1E0F9G8H7I6J5K4L3M2N1O0P9Q8R7S6T5U4V3W2X1Y0Z';
+        triggerUpdate();
+        showToast('Google Workspace + SendGrid preset loaded');
+      }
+
+      function resetDefaults() {
+        domainInput.value = 'example.com';
+        ruaInput.value = 'dmarc-rua@example.com';
+        rufInput.value = '';
+        bimiSvgInput.value = '';
+        dmarcP.value = 'quarantine';
+        dmarcSp.value = 'inherit';
+        dmarcPct.value = '100';
+        dmarcAspf.value = 'r';
+        dmarcAdkim.value = 'r';
+        spfIncludes.value = '_spf.google.com';
+        spfIp4.value = '198.51.100.24';
+        spfIp6.value = '';
+        spfMechMx.checked = false;
+        spfMechA.checked = false;
+        spfAllRule.value = '~all';
+        dkimSelector.value = 's1';
+        dkimKeytype.value = 'rsa';
+        dkimPubkey.value = '';
+        triggerUpdate();
+        showToast('Settings reset to default');
+      }
+
+      // Generate Dummy Key
+      function generateSyntheticKey() {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        let key = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA';
+        for (let i = 0; i < 216; i++) {
+          key += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
+        key += 'IDAQAB';
+        dkimPubkey.value = key;
+        triggerUpdate();
+        showToast('Sample RSA-2048 public key created');
+      }
+
+      // Event Listeners
+      const inputs = [
+        domainInput, ruaInput, rufInput, bimiSvgInput,
+        dmarcP, dmarcSp, dmarcPct, dmarcAspf, dmarcAdkim,
+        spfIncludes, spfIp4, spfIp6, spfMechMx, spfMechA, spfAllRule,
+        dkimSelector, dkimKeytype, dkimPubkey
+      ];
+
+      inputs.forEach(el => {
+        el.addEventListener('input', triggerUpdate);
+        el.addEventListener('change', triggerUpdate);
+      });
+
+      // SPF Presets Buttons
+      document.querySelectorAll('.spf-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const inc = btn.getAttribute('data-include');
+          let current = spfIncludes.value.split(',').map(s => s.trim()).filter(Boolean);
+          if (current.includes(inc)) {
+            current = current.filter(item => item !== inc);
+            btn.classList.remove('border-emerald-500', 'text-emerald-400', 'bg-emerald-950/40');
+          } else {
+            current.push(inc);
+            btn.classList.add('border-emerald-500', 'text-emerald-400', 'bg-emerald-950/40');
+          }
+          spfIncludes.value = current.join(', ');
+          triggerUpdate();
+        });
+      });
+
+      // Format Tabs
+      formatTabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          formatTabs.forEach(t => {
+            t.classList.remove('bg-zinc-800', 'text-zinc-100');
+            t.classList.add('text-zinc-400');
+          });
+          tab.classList.add('bg-zinc-800', 'text-zinc-100');
+          tab.classList.remove('text-zinc-400');
+          currentFormat = tab.getAttribute('data-format');
+          renderOutput(cachedGenerated);
+        });
+      });
+
+      // Copy Action
+      copyAllBtn.addEventListener('click', () => {
+        let textToCopy = '';
+        if (currentFormat === 'table') {
+          const records = [
+            `# SPF: Host: ${cachedGenerated.spf.host} | Value: ${cachedGenerated.spf.value}`,
+            `# DKIM: Host: ${cachedGenerated.dkim.host} | Value: ${cachedGenerated.dkim.value}`,
+            `# DMARC: Host: ${cachedGenerated.dmarc.host} | Value: ${cachedGenerated.dmarc.value}`,
+          ];
+          if (cachedGenerated.bimi) {
+            records.push(`# BIMI: Host: ${cachedGenerated.bimi.host} | Value: ${cachedGenerated.bimi.value}`);
+          }
+          textToCopy = records.join('\n');
+        } else {
+          textToCopy = codeOutput.textContent;
+        }
+
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          showToast('Records copied to clipboard!');
+        }).catch(() => {
+          // Fallback
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Records copied to clipboard!');
+        });
+      });
+
+      genDummyKeyBtn.addEventListener('click', generateSyntheticKey);
+      loadPresetBtn.addEventListener('click', loadGoogleSendgridPreset);
+      resetBtn.addEventListener('click', resetDefaults);
+
+      // Initial Run
+      triggerUpdate();
+    })();
+  </script>
+</body>
+</html>

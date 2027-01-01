@@ -1,5 +1,10 @@
 [
   {
+    "slug": "email-auth-dns-architect",
+    "title": "DMARC, SPF & DKIM Policy Architect — Email Authentication & DNS Synthesizer",
+    "description": "Design, validate, and audit DMARC, SPF, DKIM, and BIMI DNS records with real-time DNS lookup limit tracking and anti-spoofing policy compliance checks."
+  },
+  {
     "slug": "llms-txt-architect",
     "title": "llms.txt Architect & Markdown Context Generator — Zero-Sub Toolbox",
     "description": "Generate, validate, and optimize llms.txt and llms-full.txt files according to the llmstxt.org specification for LLM crawlers, Claude, and AI context ingestion."
