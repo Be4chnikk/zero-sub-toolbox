@@ -1,5 +1,10 @@
 [
   {
+    "slug": "har-sanitizer-waterfall-inspector",
+    "title": "HAR Sanitizer & Waterfall Analyzer — HTTP Archive Redactor & Network Profiler",
+    "description": "Analyze, debug, and sanitize HTTP Archive (HAR) network recordings directly in your browser. Redact sensitive cookies, authorization tokens, and API credentials before sharing."
+  },
+  {
     "slug": "email-auth-dns-architect",
     "title": "DMARC, SPF & DKIM Policy Architect — Email Authentication & DNS Synthesizer",
     "description": "Design, validate, and audit DMARC, SPF, DKIM, and BIMI DNS records with real-time DNS lookup limit tracking and anti-spoofing policy compliance checks."
