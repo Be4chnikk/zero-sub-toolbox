@@ -1,5 +1,10 @@
 [
   {
+    "slug": "nginx-reverse-proxy-architect",
+    "title": "Nginx Reverse Proxy Architect & Security Hardener",
+    "description": "Generate hardened, production-ready Nginx server blocks and reverse proxy configurations with WebSockets, SSL, rate limiting, caching, and security headers."
+  },
+  {
     "slug": "har-sanitizer-waterfall-inspector",
     "title": "HAR Sanitizer & Waterfall Analyzer — HTTP Archive Redactor & Network Profiler",
     "description": "Analyze, debug, and sanitize HTTP Archive (HAR) network recordings directly in your browser. Redact sensitive cookies, authorization tokens, and API credentials before sharing."
