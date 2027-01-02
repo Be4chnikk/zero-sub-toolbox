@@ -1,5 +1,10 @@
 [
   {
+    "slug": "systemd-unit-architect",
+    "title": "Systemd Service Architect & Security Hardener — Linux Unit File Synthesizer",
+    "description": "Visually build, sandbox, and optimize production-ready Linux systemd service units. Configure process management, cgroup resource limits, hardened security sandboxes, and export deployment shell scripts."
+  },
+  {
     "slug": "dotenv-matrix-architect",
     "title": "Dotenv Matrix Architect & Secret Leak Auditor — Zero-Sub Toolbox",
     "description": "Local-first .env file validator, multi-environment comparative matrix, security leak scanner, and schema generator for Zod, Kubernetes, Docker, and Terraform."

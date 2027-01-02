@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://sitemaps.org">
   <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/</loc><lastmod>2027-01-02</lastmod><priority>1.0</priority></url>
+  <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/systemd-unit-architect.html</loc><lastmod>2027-01-02</lastmod><priority>0.8</priority></url>
   <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/dotenv-matrix-architect.html</loc><lastmod>2027-01-02</lastmod><priority>0.8</priority></url>
   <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/docker-run-to-compose-architect.html</loc><lastmod>2027-01-02</lastmod><priority>0.8</priority></url>
   <url><loc>https://be4chnikk.github.io/zero-sub-toolbox/tools/nginx-reverse-proxy-architect.html</loc><lastmod>2027-01-02</lastmod><priority>0.8</priority></url>

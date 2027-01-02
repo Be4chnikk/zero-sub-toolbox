@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Systemd Service Architect & Security Hardener — Zero-Sub Toolbox</title>
+  <meta name="description" content="Free browser-based Linux systemd service unit generator and security hardener. Build hardened .service files with cgroup resource limits, sandboxing, and deployment scripts locally." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#1f1f23',
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #18181b; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #52525b; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen font-sans flex flex-col selection:bg-emerald-500/20 selection:text-emerald-400">
+
+  <!-- Top Navigation -->
+  <header class="border-b border-zinc-800 bg-zinc-900/60 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <a href="../index.html" class="text-sm text-emerald-400 hover:underline flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+          Back to Toolbox
+        </a>
+        <span class="text-zinc-600">/</span>
+        <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">Linux & SysOps</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          100% Client-Side
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-8">
+    <!-- Title & Intro -->
+    <div class="space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-zinc-50 tracking-tight">
+          Systemd Service Architect & Security Hardener
+        </h1>
+        <div class="flex items-center gap-2">
+          <button id="btnPresetNode" class="px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors border border-zinc-700">Node.js/Next.js</button>
+          <button id="btnPresetPython" class="px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors border border-zinc-700">FastAPI/Python</button>
+          <button id="btnPresetGo" class="px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors border border-zinc-700">Go / Rust Binary</button>
+          <button id="btnPresetWorker" class="px-2.5 py-1 text-xs rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors border border-zinc-700">Queue Worker</button>
+        </div>
+      </div>
+      <p class="text-sm text-zinc-400 max-w-4xl">
+        Synthesize bulletproof, sandboxed systemd service units with automatic restart policies, cgroup v2 resource limits, sandboxed file systems, and zero root execution risks. Exports service files and live deployment CLI scripts.
+      </p>
+    </div>
+
+    <!-- Main Grid Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Panel: Configuration Builder (7 Cols) -->
+      <div class="lg:col-span-7 space-y-5">
+        
+        <!-- Card: Service & Process Execution -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-md bg-emerald-500/10 text-emerald-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+              </span>
+              <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase">Execution & Metadata</h2>
+            </div>
+            <span class="text-xs text-zinc-500 font-mono">[Unit] & [Service]</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Service Name (File Base)</label>
+              <div class="flex items-center">
+                <input type="text" id="cfgServiceName" value="my-web-api" class="w-full bg-zinc-950 border border-zinc-700 rounded-l px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="myapp" />
+                <span class="bg-zinc-800 border-y border-r border-zinc-700 text-zinc-400 px-2.5 py-2 rounded-r font-mono">.service</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Unit Description</label>
+              <input type="text" id="cfgDescription" value="Production Web API Service" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 focus:border-emerald-500 focus:outline-none" placeholder="My Service Description" />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-zinc-400 mb-1 font-medium">ExecStart Command <span class="text-emerald-400">* (Absolute Path Required)</span></label>
+              <input type="text" id="cfgExecStart" value="/usr/bin/node /opt/myapp/dist/index.js" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="/usr/bin/node /opt/app/server.js" />
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Working Directory</label>
+              <input type="text" id="cfgWorkDir" value="/opt/myapp" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="/opt/myapp" />
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Service Type</label>
+              <select id="cfgServiceType" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 focus:border-emerald-500 focus:outline-none">
+                <option value="simple" selected>simple (Standard foreground process)</option>
+                <option value="exec">exec (Delayed until binary executes)</option>
+                <option value="forking">forking (Traditional daemon that forks)</option>
+                <option value="notify">notify (Process emits sd_notify)</option>
+                <option value="oneshot">oneshot (Runs to completion before exiting)</option>
+              </select>
+            </div>
+
+            <!-- User & Permissions -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-zinc-400 font-medium">User & Group</label>
+                <label class="flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="cfgDynamicUser" class="rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+                  <span class="text-[11px] text-emerald-400">DynamicUser (Ephemeral)</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-2" id="userGroupInputs">
+                <input type="text" id="cfgUser" value="www-data" class="bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="User (e.g. appuser)" />
+                <input type="text" id="cfgGroup" value="www-data" class="bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="Group" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Environment File Path</label>
+              <input type="text" id="cfgEnvFile" value="/opt/myapp/.env" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="/etc/default/myapp or .env" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Lifecycle & Restart Policies -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-md bg-blue-500/10 text-blue-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+              </span>
+              <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase">Lifecycle & Crash Guard</h2>
+            </div>
+            <span class="text-xs text-zinc-500 font-mono">Restart / Backoff</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Restart Policy</label>
+              <select id="cfgRestart" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 focus:border-emerald-500 focus:outline-none">
+                <option value="always">always (Recommended for servers)</option>
+                <option value="on-failure" selected>on-failure (Clean exits ignored)</option>
+                <option value="on-abnormal">on-abnormal (Signals, timeouts)</option>
+                <option value="no">no (Do not auto restart)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">RestartSec (Backoff Delay)</label>
+              <input type="text" id="cfgRestartSec" value="5s" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="5s or 100ms" />
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">KillMode</label>
+              <select id="cfgKillMode" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 focus:border-emerald-500 focus:outline-none">
+                <option value="control-group" selected>control-group (Kill all child pids)</option>
+                <option value="process">process (Kill only main process)</option>
+                <option value="mixed">mixed (SIGTERM main, SIGKILL rest)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">StartLimitIntervalSec</label>
+              <input type="text" id="cfgStartLimitInterval" value="60s" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="60s" />
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">StartLimitBurst</label>
+              <input type="number" id="cfgStartLimitBurst" value="5" min="1" max="100" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">TimeoutStopSec</label>
+              <input type="text" id="cfgTimeoutStopSec" value="30s" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="30s" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: CGroup v2 Resource Boundaries -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-md bg-amber-500/10 text-amber-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+              </span>
+              <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase">cgroups v2 Resource Governance</h2>
+            </div>
+            <span class="text-xs text-zinc-500 font-mono">OOM & Quota Protection</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 text-xs">
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">MemoryMax (OOM Hard Limit)</label>
+              <input type="text" id="cfgMemoryMax" value="1G" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="512M or 2G" />
+            </div>
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">CPUQuota (Core Limit)</label>
+              <input type="text" id="cfgCPUQuota" value="150%" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="100% (1 CPU) or 200%" />
+            </div>
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">TasksMax (Thread/Fork Cap)</label>
+              <input type="text" id="cfgTasksMax" value="256" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="128 or infinity" />
+            </div>
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">LimitNOFILE (File Descriptors)</label>
+              <input type="text" id="cfgLimitNOFILE" value="65536" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="65536" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Card: Security Sandboxing & Isolation Flags -->
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-xl p-5 space-y-4 shadow-sm">
+          <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-md bg-purple-500/10 text-purple-400">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
+              </span>
+              <h2 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase">Sandboxing & Privilege Containment</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btnHardenAll" class="text-xs text-emerald-400 hover:text-emerald-300 font-medium">Enable All Hardening</button>
+              <span class="text-zinc-600">|</span>
+              <button id="btnRelaxAll" class="text-xs text-zinc-400 hover:text-zinc-300">Reset Safe Defaults</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secNoNewPrivileges" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">NoNewPrivileges=true</span>
+                <span class="text-[11px] text-zinc-400">Blocks execution of setuid/setgid binaries to prevent root escalation.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secProtectSystem" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">ProtectSystem=strict</span>
+                <span class="text-[11px] text-zinc-400">Mounts entire file system read-only except /dev, /proc, /sys.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secProtectHome" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">ProtectHome=true</span>
+                <span class="text-[11px] text-zinc-400">Makes /home, /root, and /run/user fully inaccessible to the service.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secPrivateTmp" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">PrivateTmp=true</span>
+                <span class="text-[11px] text-zinc-400">Creates isolated /tmp and /var/tmp namespace per service instance.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secPrivateDevices" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">PrivateDevices=true</span>
+                <span class="text-[11px] text-zinc-400">Denies physical raw disk/USB access; provisions pseudo /dev only.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secProtectKernel" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">ProtectKernelTunables=true</span>
+                <span class="text-[11px] text-zinc-400">Locks /proc/sys, /sys, sysfs to prevent sysctl runtime alterations.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secProtectControlGroups" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">ProtectControlGroups=true</span>
+                <span class="text-[11px] text-zinc-400">Renders Linux cgroup hierarchy read-only against subversion.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secMemoryDenyWriteExecute" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">MemoryDenyWriteExecute=true</span>
+                <span class="text-[11px] text-zinc-400">Disallows W^X memory mappings (prevent code injection; disable for JITs if required).</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secRestrictAddressFamilies" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">RestrictAddressFamilies</span>
+                <span class="text-[11px] text-zinc-400">Confines sockets to AF_UNIX AF_INET AF_INET6 only.</span>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2 rounded-lg bg-zinc-950/60 border border-zinc-800/80 hover:border-zinc-700 cursor-pointer transition-colors">
+              <input type="checkbox" id="secDropCaps" checked class="mt-0.5 rounded bg-zinc-800 border-zinc-700 text-emerald-500 focus:ring-0" />
+              <div>
+                <span class="font-mono font-medium text-zinc-200 block">CapabilityBoundingSet=</span>
+                <span class="text-[11px] text-zinc-400">Drops all Linux root capabilities (CAP_SYS_ADMIN, CAP_NET_ADMIN, etc).</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Whitelist Read/Write Paths -->
+          <div class="pt-2 border-t border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">ReadWritePaths (Permitted Writable Paths)</label>
+              <input type="text" id="cfgReadWritePaths" value="/opt/myapp/logs /opt/myapp/tmp" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="/var/log/myapp /data/uploads" />
+            </div>
+            <div>
+              <label class="block text-zinc-400 mb-1 font-medium">Restart After Targets (Dependencies)</label>
+              <input type="text" id="cfgAfterTargets" value="network.target" class="w-full bg-zinc-950 border border-zinc-700 rounded px-3 py-2 text-zinc-100 font-mono focus:border-emerald-500 focus:outline-none" placeholder="network.target docker.service" />
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Panel: Live Outputs, Security Audit & Scripts (5 Cols) -->
+      <div class="lg:col-span-5 space-y-5 sticky top-20">
+        
+        <!-- Card: Security Hardening Score Audit -->
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="p-1 rounded bg-zinc-800 text-zinc-300 font-mono text-xs">SYSTEMD-ANALYZE</span>
+              <h3 class="text-xs font-semibold text-zinc-200 uppercase tracking-wide">Security Posture</h3>
+            </div>
+            <div id="scoreBadge" class="px-2.5 py-0.5 rounded text-xs font-mono font-bold transition-all bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              Score: 95/100 (A+)
+            </div>
+          </div>
+          
+          <!-- Progress Bar -->
+          <div class="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
+            <div id="scoreProgressBar" class="bg-emerald-500 h-full rounded-full transition-all duration-300" style="width: 95%;"></div>
+          </div>
+
+          <div id="auditChecklist" class="text-[11px] text-zinc-400 space-y-1.5 pt-1">
+            <!-- Dynamic audit checks -->
+          </div>
+        </div>
+
+        <!-- Output View Tabs -->
+        <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl overflow-hidden shadow-lg flex flex-col">
+          <div class="flex items-center justify-between px-4 py-2.5 border-b border-zinc-800 bg-zinc-900">
+            <div class="flex items-center space-x-1">
+              <button id="tabUnitBtn" class="px-3 py-1 text-xs font-medium rounded-md bg-zinc-800 text-emerald-400 transition-colors">.service File</button>
+              <button id="tabScriptBtn" class="px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors">Deploy Script (Bash)</button>
+              <button id="tabImportBtn" class="px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors">Import/Parse</button>
+            </div>
+            <button id="btnCopyOutput" class="px-2.5 py-1 text-xs bg-emerald-600 hover:bg-emerald-500 text-white rounded font-medium flex items-center gap-1.5 transition-colors shadow-sm active:scale-95">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+              <span id="copyBtnText">Copy File</span>
+            </button>
+          </div>
+
+          <!-- Tab 1: Unit Output -->
+          <div id="panelUnit" class="p-4 bg-zinc-950 font-mono text-xs overflow-x-auto custom-scrollbar">
+            <pre class="text-zinc-300 leading-relaxed"><code id="unitOutput"></code></pre>
+          </div>
+
+          <!-- Tab 2: Deploy Script Output -->
+          <div id="panelScript" class="p-4 bg-zinc-950 font-mono text-xs overflow-x-auto custom-scrollbar hidden">
+            <pre class="text-emerald-400 leading-relaxed"><code id="scriptOutput"></code></pre>
+          </div>
+
+          <!-- Tab 3: Import/Parse Unit -->
+          <div id="panelImport" class="p-4 bg-zinc-950 space-y-3 hidden">
+            <p class="text-xs text-zinc-400">
+              Paste an existing systemd <code class="text-zinc-200">.service</code> file below to parse and auto-populate parameters.
+            </p>
+            <textarea id="importInput" rows="10" class="w-full bg-zinc-900 border border-zinc-700 rounded p-2.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-emerald-500 placeholder-zinc-600" placeholder="[Unit]&#10;Description=My App&#10;...&#10;[Service]&#10;ExecStart=/usr/bin/node /app/index.js"></textarea>
+            <button id="btnRunImport" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded transition-colors">
+              Parse & Load into Editor
+            </button>
+          </div>
+
+          <!-- Download Action Bar -->
+          <div class="border-t border-zinc-800 p-3 bg-zinc-900 flex items-center justify-between text-xs text-zinc-400">
+            <span id="fileDestinationHint" class="font-mono text-[11px] text-zinc-400">/etc/systemd/system/my-web-api.service</span>
+            <button id="btnDownloadService" class="text-xs text-zinc-300 hover:text-white flex items-center gap-1 hover:underline">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+              Download .service
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Quick Reference Cheatsheet -->
+    <div class="bg-zinc-900/60 border border-zinc-800 rounded-xl p-5 space-y-3 text-xs">
+      <h3 class="text-sm font-semibold text-zinc-200 tracking-wide uppercase flex items-center gap-2">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+        Systemd Security Directives Reference
+      </h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-zinc-400">
+        <div class="p-3 bg-zinc-950/60 rounded border border-zinc-800/80">
+          <span class="text-zinc-200 font-mono font-medium block text-[11px] mb-1">ProtectSystem=strict</span>
+          Mounts the entire VFS read-only for the process. To allow the process to write to its log or data directory, specify <code class="text-emerald-400 font-mono">ReadWritePaths=</code>.
+        </div>
+        <div class="p-3 bg-zinc-950/60 rounded border border-zinc-800/80">
+          <span class="text-zinc-200 font-mono font-medium block text-[11px] mb-1">DynamicUser=yes</span>
+          Allocates a transient, unprivileged UID/GID from the range 61184..65519 on start and recycles it on stop. Eliminates manual user creation.
+        </div>
+        <div class="p-3 bg-zinc-950/60 rounded border border-zinc-800/80">
+          <span class="text-zinc-200 font-mono font-medium block text-[11px] mb-1">CapabilityBoundingSet=</span>
+          An empty directive strips all kernel capabilities. The application cannot bind to ports &lt; 1024, load kernel drivers, or modify system network routes.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="border-t border-zinc-800/80 py-6 text-center text-xs text-zinc-500">
+    Zero-Sub Toolbox — All compilation and validation occurs strictly client-side in your browser. Zero telemetry.
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    (function() {
+      // Elements
+      const cfgServiceName = document.getElementById('cfgServiceName');
+      const cfgDescription = document.getElementById('cfgDescription');
+      const cfgExecStart = document.getElementById('cfgExecStart');
+      const cfgWorkDir = document.getElementById('cfgWorkDir');
+      const cfgServiceType = document.getElementById('cfgServiceType');
+      const cfgDynamicUser = document.getElementById('cfgDynamicUser');
+      const cfgUser = document.getElementById('cfgUser');
+      const cfgGroup = document.getElementById('cfgGroup');
+      const cfgEnvFile = document.getElementById('cfgEnvFile');
+      const userGroupInputs = document.getElementById('userGroupInputs');
+      
+      const cfgRestart = document.getElementById('cfgRestart');
+      const cfgRestartSec = document.getElementById('cfgRestartSec');
+      const cfgKillMode = document.getElementById('cfgKillMode');
+      const cfgStartLimitInterval = document.getElementById('cfgStartLimitInterval');
+      const cfgStartLimitBurst = document.getElementById('cfgStartLimitBurst');
+      const cfgTimeoutStopSec = document.getElementById('cfgTimeoutStopSec');
+      
+      const cfgMemoryMax = document.getElementById('cfgMemoryMax');
+      const cfgCPUQuota = document.getElementById('cfgCPUQuota');
+      const cfgTasksMax = document.getElementById('cfgTasksMax');
+      const cfgLimitNOFILE = document.getElementById('cfgLimitNOFILE');
+
+      const secNoNewPrivileges = document.getElementById('secNoNewPrivileges');
+      const secProtectSystem = document.getElementById('secProtectSystem');
+      const secProtectHome = document.getElementById('secProtectHome');
+      const secPrivateTmp = document.getElementById('secPrivateTmp');
+      const secPrivateDevices = document.getElementById('secPrivateDevices');
+      const secProtectKernel = document.getElementById('secProtectKernel');
+      const secProtectControlGroups = document.getElementById('secProtectControlGroups');
+      const secMemoryDenyWriteExecute = document.getElementById('secMemoryDenyWriteExecute');
+      const secRestrictAddressFamilies = document.getElementById('secRestrictAddressFamilies');
+      const secDropCaps = document.getElementById('secDropCaps');
+      
+      const cfgReadWritePaths = document.getElementById('cfgReadWritePaths');
+      const cfgAfterTargets = document.getElementById('cfgAfterTargets');
+
+      const unitOutput = document.getElementById('unitOutput');
+      const scriptOutput = document.getElementById('scriptOutput');
+      const scoreBadge = document.getElementById('scoreBadge');
+      const scoreProgressBar = document.getElementById('scoreProgressBar');
+      const auditChecklist = document.getElementById('auditChecklist');
+      const fileDestinationHint = document.getElementById('fileDestinationHint');
+      const btnCopyOutput = document.getElementById('btnCopyOutput');
+      const copyBtnText = document.getElementById('copyBtnText');
+      const btnDownloadService = document.getElementById('btnDownloadService');
+
+      const tabUnitBtn = document.getElementById('tabUnitBtn');
+      const tabScriptBtn = document.getElementById('tabScriptBtn');
+      const tabImportBtn = document.getElementById('tabImportBtn');
+      const panelUnit = document.getElementById('panelUnit');
+      const panelScript = document.getElementById('panelScript');
+      const panelImport = document.getElementById('panelImport');
+      let activeTab = 'unit';
+
+      // DynamicUser toggle disables manual user/group
+      cfgDynamicUser.addEventListener('change', () => {
+        if (cfgDynamicUser.checked) {
+          userGroupInputs.classList.add('opacity-40', 'pointer-events-none');
+        } else {
+          userGroupInputs.classList.remove('opacity-40', 'pointer-events-none');
+        }
+        generateUnit();
+      });
+
+      // Listeners on all inputs
+      const allInputs = document.querySelectorAll('input, select');
+      allInputs.forEach(el => {
+        el.addEventListener('input', generateUnit);
+        el.addEventListener('change', generateUnit);
+      });
+
+      // Hardening quick-toggles
+      document.getElementById('btnHardenAll').addEventListener('click', () => {
+        secNoNewPrivileges.checked = true;
+        secProtectSystem.checked = true;
+        secProtectHome.checked = true;
+        secPrivateTmp.checked = true;
+        secPrivateDevices.checked = true;
+        secProtectKernel.checked = true;
+        secProtectControlGroups.checked = true;
+        secMemoryDenyWriteExecute.checked = true;
+        secRestrictAddressFamilies.checked = true;
+        secDropCaps.checked = true;
+        generateUnit();
+      });
+
+      document.getElementById('btnRelaxAll').addEventListener('click', () => {
+        secNoNewPrivileges.checked = true;
+        secProtectSystem.checked = false;
+        secProtectHome.checked = false;
+        secPrivateTmp.checked = true;
+        secPrivateDevices.checked = false;
+        secProtectKernel.checked = false;
+        secProtectControlGroups.checked = false;
+        secMemoryDenyWriteExecute.checked = false;
+        secRestrictAddressFamilies.checked = false;
+        secDropCaps.checked = false;
+        generateUnit();
+      });
+
+      // Presets
+      document.getElementById('btnPresetNode').addEventListener('click', () => {
+        cfgServiceName.value = 'nextjs-web-app';
+        cfgDescription.value = 'Production Next.js Node Server';
+        cfgExecStart.value = '/usr/bin/node /opt/nextjs-app/server.js';
+        cfgWorkDir.value = '/opt/nextjs-app';
+        cfgServiceType.value = 'simple';
+        cfgDynamicUser.checked = false;
+        userGroupInputs.classList.remove('opacity-40', 'pointer-events-none');
+        cfgUser.value = 'www-data';
+        cfgGroup.value = 'www-data';
+        cfgEnvFile.value = '/opt/nextjs-app/.env.production';
+        cfgMemoryMax.value = '1.5G';
+        cfgCPUQuota.value = '200%';
+        cfgTasksMax.value = '512';
+        cfgLimitNOFILE.value = '65536';
+        secMemoryDenyWriteExecute.checked = false; // Node V8 JIT requires W^X
+        secProtectSystem.checked = true;
+        cfgReadWritePaths.value = '/opt/nextjs-app/.next/cache';
+        generateUnit();
+      });
+
+      document.getElementById('btnPresetPython').addEventListener('click', () => {
+        cfgServiceName.value = 'fastapi-api';
+        cfgDescription.value = 'Uvicorn FastAPI Application Service';
+        cfgExecStart.value = '/opt/fastapi/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 4';
+        cfgWorkDir.value = '/opt/fastapi';
+        cfgServiceType.value = 'simple';
+        cfgDynamicUser.checked = false;
+        userGroupInputs.classList.remove('opacity-40', 'pointer-events-none');
+        cfgUser.value = 'appuser';
+        cfgGroup.value = 'appuser';
+        cfgEnvFile.value = '/opt/fastapi/.env';
+        cfgMemoryMax.value = '1G';
+        cfgCPUQuota.value = '200%';
+        secMemoryDenyWriteExecute.checked = true;
+        secProtectSystem.checked = true;
+        cfgReadWritePaths.value = '/opt/fastapi/logs';
+        generateUnit();
+      });
+
+      document.getElementById('btnPresetGo').addEventListener('click', () => {
+        cfgServiceName.value = 'telemetry-collector';
+        cfgDescription.value = 'High-Performance Compiled Binary';
+        cfgExecStart.value = '/usr/local/bin/collector-agent --config /etc/collector/config.yaml';
+        cfgWorkDir.value = '/usr/local/bin';
+        cfgServiceType.value = 'simple';
+        cfgDynamicUser.checked = true;
+        userGroupInputs.classList.add('opacity-40', 'pointer-events-none');
+        cfgEnvFile.value = '';
+        cfgMemoryMax.value = '512M';
+        cfgCPUQuota.value = '100%';
+        cfgTasksMax.value = '128';
+        secMemoryDenyWriteExecute.checked = true;
+        secProtectSystem.checked = true;
+        secProtectHome.checked = true;
+        secPrivateDevices.checked = true;
+        secDropCaps.checked = true;
+        cfgReadWritePaths.value = '';
+        generateUnit();
+      });
+
+      document.getElementById('btnPresetWorker').addEventListener('click', () => {
+        cfgServiceName.value = 'async-worker';
+        cfgDescription.value = 'Background Task Queue Worker';
+        cfgExecStart.value = '/usr/bin/python3 -m celery -A tasks worker --loglevel=INFO';
+        cfgWorkDir.value = '/opt/backend';
+        cfgServiceType.value = 'simple';
+        cfgDynamicUser.checked = false;
+        userGroupInputs.classList.remove('opacity-40', 'pointer-events-none');
+        cfgUser.value = 'celery';
+        cfgGroup.value = 'celery';
+        cfgEnvFile.value = '/opt/backend/.env';
+        cfgRestart.value = 'always';
+        cfgRestartSec.value = '10s';
+        cfgTimeoutStopSec.value = '60s';
+        cfgMemoryMax.value = '2G';
+        cfgCPUQuota.value = '150%';
+        cfgReadWritePaths.value = '/var/log/celery';
+        generateUnit();
+      });
+
+      // Generate Unit Logic
+      function generateUnit() {
+        const name = (cfgServiceName.value.trim() || 'my-service').replace(/\.service$/, '');
+        fileDestinationHint.textContent = `/etc/systemd/system/${name}.service`;
+
+        const lines = [];
+
+        // [Unit]
+        lines.push('[Unit]');
+        lines.push(`Description=${cfgDescription.value.trim() || 'Custom Managed Daemon'}`);
+        if (cfgAfterTargets.value.trim()) {
+          lines.push(`After=${cfgAfterTargets.value.trim()}`);
+          lines.push(`Wants=${cfgAfterTargets.value.trim()}`);
+        }
+        if (cfgStartLimitInterval.value.trim()) {
+          lines.push(`StartLimitIntervalSec=${cfgStartLimitInterval.value.trim()}`);
+        }
+        if (cfgStartLimitBurst.value.trim()) {
+          lines.push(`StartLimitBurst=${cfgStartLimitBurst.value.trim()}`);
+        }
+        lines.push('');
+
+        // [Service]
+        lines.push('[Service]');
+        lines.push(`Type=${cfgServiceType.value}`);
+        lines.push(`ExecStart=${cfgExecStart.value.trim() || '/usr/bin/false'}`);
+        if (cfgWorkDir.value.trim()) {
+          lines.push(`WorkingDirectory=${cfgWorkDir.value.trim()}`);
+        }
+
+        // Identity
+        if (cfgDynamicUser.checked) {
+          lines.push('DynamicUser=yes');
+        } else {
+          if (cfgUser.value.trim()) lines.push(`User=${cfgUser.value.trim()}`);
+          if (cfgGroup.value.trim()) lines.push(`Group=${cfgGroup.value.trim()}`);
+        }
+
+        // Env
+        if (cfgEnvFile.value.trim()) {
+          lines.push(`EnvironmentFile=${cfgEnvFile.value.trim()}`);
+        }
+
+        // Lifecycle & Restart
+        lines.push(`Restart=${cfgRestart.value}`);
+        lines.push(`RestartSec=${cfgRestartSec.value.trim() || '5s'}`);
+        lines.push(`KillMode=${cfgKillMode.value}`);
+        if (cfgTimeoutStopSec.value.trim()) {
+          lines.push(`TimeoutStopSec=${cfgTimeoutStopSec.value.trim()}`);
+        }
+
+        // cgroup limits
+        lines.push('');
+        lines.push('# Resource Constraints (cgroups v2)');
+        if (cfgMemoryMax.value.trim()) lines.push(`MemoryMax=${cfgMemoryMax.value.trim()}`);
+        if (cfgCPUQuota.value.trim()) lines.push(`CPUQuota=${cfgCPUQuota.value.trim()}`);
+        if (cfgTasksMax.value.trim()) lines.push(`TasksMax=${cfgTasksMax.value.trim()}`);
+        if (cfgLimitNOFILE.value.trim()) lines.push(`LimitNOFILE=${cfgLimitNOFILE.value.trim()}`);
+
+        // Sandboxing & Isolation
+        lines.push('');
+        lines.push('# Hardening & Sandboxing Directives');
+        if (secNoNewPrivileges.checked) lines.push('NoNewPrivileges=yes');
+        if (secProtectSystem.checked) lines.push('ProtectSystem=strict');
+        if (secProtectHome.checked) lines.push('ProtectHome=yes');
+        if (secPrivateTmp.checked) lines.push('PrivateTmp=yes');
+        if (secPrivateDevices.checked) lines.push('PrivateDevices=yes');
+        if (secProtectKernel.checked) {
+          lines.push('ProtectKernelTunables=yes');
+          lines.push('ProtectKernelModules=yes');
+        }
+        if (secProtectControlGroups.checked) lines.push('ProtectControlGroups=yes');
+        if (secMemoryDenyWriteExecute.checked) lines.push('MemoryDenyWriteExecute=yes');
+        if (secRestrictAddressFamilies.checked) lines.push('RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6');
+        if (secDropCaps.checked) lines.push('CapabilityBoundingSet=');
+
+        if (cfgReadWritePaths.value.trim() && secProtectSystem.checked) {
+          lines.push(`ReadWritePaths=${cfgReadWritePaths.value.trim()}`);
+        }
+
+        // Standard Output to journald
+        lines.push('StandardOutput=journal');
+        lines.push('StandardError=journal');
+        lines.push('');
+
+        // [Install]
+        lines.push('[Install]');
+        lines.push('WantedBy=multi-user.target');
+        lines.push('');
+
+        const finalUnitCode = lines.join('\n');
+        unitOutput.textContent = finalUnitCode;
+
+        // Build Deploy Script
+        const deployBash = `#!/usr/bin/env bash\n# Auto-generated by Systemd Service Architect\nset -euo pipefail\n\nSERVICE_PATH="/etc/systemd/system/${name}.service"\necho "==> Installing unit to $SERVICE_PATH..."\n\nsudo cat <<'EOF' > "$SERVICE_PATH"\n${finalUnitCode}EOF\n\necho "==> Reloading systemd daemon..."\nsudo systemctl daemon-reload\n\necho "==> Enabling and starting ${name}.service..."\nsudo systemctl enable --now ${name}.service\n\necho "==> Inspecting service status:"\nsudo systemctl status ${name}.service --no-pager\n\necho "\n==> Verification: Run 'systemd-analyze security ${name}.service' to view kernel sandbox rating."`;
+        scriptOutput.textContent = deployBash;
+
+        // Calculate Security Score
+        calculateSecurityScore();
+      }
+
+      function calculateSecurityScore() {
+        let score = 20; // baseline
+        const checks = [];
+
+        // Non-root or DynamicUser check
+        if (cfgDynamicUser.checked) {
+          score += 20;
+          checks.push({ ok: true, text: 'DynamicUser enabled: Process has ephemeral, non-root isolated credentials.' });
+        } else if (cfgUser.value.trim() && cfgUser.value.trim() !== 'root') {
+          score += 15;
+          checks.push({ ok: true, text: `Non-root user set (${cfgUser.value.trim()}): Avoids root escalation.` });
+        } else {
+          checks.push({ ok: false, text: 'Warning: Running as root without DynamicUser drops security tier significantly.' });
+        }
+
+        // NoNewPrivileges
+        if (secNoNewPrivileges.checked) {
+          score += 10;
+          checks.push({ ok: true, text: 'NoNewPrivileges active: Blocks setuid/setgid binary escalation.' });
+        } else {
+          checks.push({ ok: false, text: 'Vulnerable: Missing NoNewPrivileges allows privilege alteration.' });
+        }
+
+        // ProtectSystem
+        if (secProtectSystem.checked) {
+          score += 15;
+          checks.push({ ok: true, text: 'ProtectSystem=strict: Entire filesystem mounted read-only.' });
+        } else {
+          checks.push({ ok: false, text: 'ProtectSystem disabled: Service can mutate system binaries and config.' });
+        }
+
+        // ProtectHome
+        if (secProtectHome.checked) {
+          score += 10;
+          checks.push({ ok: true, text: 'ProtectHome=yes: User home directories (/home, /root) masked.' });
+        }
+
+        // PrivateTmp
+        if (secPrivateTmp.checked) {
+          score += 8;
+          checks.push({ ok: true, text: 'PrivateTmp active: Isolated /tmp prevents cross-process file snooping.' });
+        }
+
+        // Memory limits
+        if (cfgMemoryMax.value.trim()) {
+          score += 7;
+          checks.push({ ok: true, text: `MemoryMax (${cfgMemoryMax.value.trim()}) prevents system OOM lockups.` });
+        }
+
+        // Restrict caps / address
+        if (secDropCaps.checked) {
+          score += 5;
+          checks.push({ ok: true, text: 'CapabilityBoundingSet stripped: Process cannot invoke kernel capabilities.' });
+        }
+        if (secProtectKernel.checked) {
+          score += 5;
+        }
+
+        score = Math.min(100, Math.max(10, score));
+
+        // Update UI badge & bar
+        let grade = 'F';
+        let colorClass = 'bg-red-500/20 text-red-400 border-red-500/30';
+        let barColor = 'bg-red-500';
+
+        if (score >= 90) {
+          grade = 'A+';
+          colorClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30';
+          barColor = 'bg-emerald-500';
+        } else if (score >= 75) {
+          grade = 'A';
+          colorClass = 'bg-teal-500/20 text-teal-400 border-teal-500/30';
+          barColor = 'bg-teal-500';
+        } else if (score >= 60) {
+          grade = 'B';
+          colorClass = 'bg-amber-500/20 text-amber-400 border-amber-500/30';
+          barColor = 'bg-amber-500';
+        } else if (score >= 40) {
+          grade = 'C';
+          colorClass = 'bg-orange-500/20 text-orange-400 border-orange-500/30';
+          barColor = 'bg-orange-500';
+        }
+
+        scoreBadge.className = `px-2.5 py-0.5 rounded text-xs font-mono font-bold transition-all border ${colorClass}`;
+        scoreBadge.textContent = `Score: ${score}/100 (${grade})`;
+        scoreProgressBar.className = `h-full rounded-full transition-all duration-300 ${barColor}`;
+        scoreProgressBar.style.width = `${score}%`;
+
+        // Render checklist
+        auditChecklist.innerHTML = checks.slice(0, 4).map(c => `
+          <div class="flex items-center gap-1.5">
+            <span class="${c.ok ? 'text-emerald-400' : 'text-amber-400'}">${c.ok ? '✓' : '⚠'}</span>
+            <span class="${c.ok ? 'text-zinc-300' : 'text-zinc-400'}">${c.text}</span>
+          </div>
+        `).join('');
+      }
+
+      // Copy Button Handler
+      btnCopyOutput.addEventListener('click', async () => {
+        const content = activeTab === 'unit' ? unitOutput.textContent : scriptOutput.textContent;
+        try {
+          await navigator.clipboard.writeText(content);
+          const original = copyBtnText.textContent;
+          copyBtnText.textContent = 'Copied!';
+          setTimeout(() => { copyBtnText.textContent = original; }, 2000);
+        } catch (err) {
+          alert('Failed to copy. Please manually select and copy.');
+        }
+      });
+
+      // Download File
+      btnDownloadService.addEventListener('click', () => {
+        const name = (cfgServiceName.value.trim() || 'service').replace(/\.service$/, '');
+        const blob = new Blob([unitOutput.textContent], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${name}.service`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Tab Switching
+      tabUnitBtn.addEventListener('click', () => {
+        activeTab = 'unit';
+        tabUnitBtn.className = 'px-3 py-1 text-xs font-medium rounded-md bg-zinc-800 text-emerald-400 transition-colors';
+        tabScriptBtn.className = 'px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors';
+        tabImportBtn.className = 'px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors';
+        panelUnit.classList.remove('hidden');
+        panelScript.classList.add('hidden');
+        panelImport.classList.add('hidden');
+        btnCopyOutput.classList.remove('hidden');
+        copyBtnText.textContent = 'Copy File';
+      });
+
+      tabScriptBtn.addEventListener('click', () => {
+        activeTab = 'script';
+        tabScriptBtn.className = 'px-3 py-1 text-xs font-medium rounded-md bg-zinc-800 text-emerald-400 transition-colors';
+        tabUnitBtn.className = 'px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors';
+        tabImportBtn.className = 'px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors';
+        panelScript.classList.remove('hidden');
+        panelUnit.classList.add('hidden');
+        panelImport.classList.add('hidden');
+        btnCopyOutput.classList.remove('hidden');
+        copyBtnText.textContent = 'Copy Bash Script';
+      });
+
+      tabImportBtn.addEventListener('click', () => {
+        activeTab = 'import';
+        tabImportBtn.className = 'px-3 py-1 text-xs font-medium rounded-md bg-zinc-800 text-emerald-400 transition-colors';
+        tabUnitBtn.className = 'px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors';
+        tabScriptBtn.className = 'px-3 py-1 text-xs font-medium rounded-md text-zinc-400 hover:text-zinc-200 transition-colors';
+        panelImport.classList.remove('hidden');
+        panelUnit.classList.add('hidden');
+        panelScript.classList.add('hidden');
+        btnCopyOutput.classList.add('hidden');
+      });
+
+      // Import & Parse Logic
+      document.getElementById('btnRunImport').addEventListener('click', () => {
+        const raw = document.getElementById('importInput').value;
+        if (!raw.trim()) return;
+
+        const lines = raw.split('\n');
+        lines.forEach(l => {
+          const line = l.trim();
+          if (!line || line.startsWith('#') || line.startsWith(';')) return;
+          const eq = line.indexOf('=');
+          if (eq === -1) return;
+          const key = line.substring(0, eq).trim();
+          const val = line.substring(eq + 1).trim();
+
+          if (key === 'Description') cfgDescription.value = val;
+          if (key === 'ExecStart') cfgExecStart.value = val;
+          if (key === 'WorkingDirectory') cfgWorkDir.value = val;
+          if (key === 'Type') cfgServiceType.value = val;
+          if (key === 'User') cfgUser.value = val;
+          if (key === 'Group') cfgGroup.value = val;
+          if (key === 'DynamicUser') {
+            cfgDynamicUser.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+            if (cfgDynamicUser.checked) userGroupInputs.classList.add('opacity-40', 'pointer-events-none');
+          }
+          if (key === 'EnvironmentFile') cfgEnvFile.value = val;
+          if (key === 'Restart') cfgRestart.value = val;
+          if (key === 'RestartSec') cfgRestartSec.value = val;
+          if (key === 'KillMode') cfgKillMode.value = val;
+          if (key === 'TimeoutStopSec') cfgTimeoutStopSec.value = val;
+          if (key === 'StartLimitIntervalSec') cfgStartLimitInterval.value = val;
+          if (key === 'StartLimitBurst') cfgStartLimitBurst.value = val;
+          if (key === 'MemoryMax') cfgMemoryMax.value = val;
+          if (key === 'CPUQuota') cfgCPUQuota.value = val;
+          if (key === 'TasksMax') cfgTasksMax.value = val;
+          if (key === 'LimitNOFILE') cfgLimitNOFILE.value = val;
+          if (key === 'After') cfgAfterTargets.value = val;
+          if (key === 'ReadWritePaths') cfgReadWritePaths.value = val;
+
+          // Booleans
+          if (key === 'NoNewPrivileges') secNoNewPrivileges.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+          if (key === 'ProtectSystem') secProtectSystem.checked = (val.toLowerCase() === 'strict' || val.toLowerCase() === 'full' || val.toLowerCase() === 'yes');
+          if (key === 'ProtectHome') secProtectHome.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+          if (key === 'PrivateTmp') secPrivateTmp.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+          if (key === 'PrivateDevices') secPrivateDevices.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+          if (key === 'ProtectKernelTunables') secProtectKernel.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+          if (key === 'ProtectControlGroups') secProtectControlGroups.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+          if (key === 'MemoryDenyWriteExecute') secMemoryDenyWriteExecute.checked = (val.toLowerCase() === 'yes' || val.toLowerCase() === 'true');
+        });
+
+        tabUnitBtn.click();
+        generateUnit();
+      });
+
+      // Initial compile
+      generateUnit();
+    })();
+  </script>
+</body>
+</html>
