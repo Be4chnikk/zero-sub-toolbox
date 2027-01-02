@@ -1,5 +1,10 @@
 [
   {
+    "slug": "docker-run-to-compose-architect",
+    "title": "Docker Run to Docker Compose & Kubernetes Architect — Container Converter & Security Hardener",
+    "description": "Convert docker run commands into production-grade Docker Compose v3+ and Kubernetes manifests. Audit container security posture, enforce least-privilege, and export clean YAML locally."
+  },
+  {
     "slug": "nginx-reverse-proxy-architect",
     "title": "Nginx Reverse Proxy Architect & Security Hardener",
     "description": "Generate hardened, production-ready Nginx server blocks and reverse proxy configurations with WebSockets, SSL, rate limiting, caching, and security headers."

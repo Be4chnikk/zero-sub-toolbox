@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Docker Run to Docker Compose & Kubernetes Architect — Zero-Sub Toolbox</title>
+  <meta name="description" content="Instantly convert docker run commands into hardened Docker Compose YAML and Kubernetes deployment manifests. Audit security posture, set resource limits, configure volumes and networks 100% locally in your browser.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              850: '#1f1f23',
+              950: '#09090b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    pre code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: #09090b; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans selection:bg-emerald-500/20 selection:text-emerald-300">
+  <!-- Header Navigation -->
+  <header class="border-b border-zinc-800 bg-zinc-900/60 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <a href="../index.html" class="text-sm text-emerald-400 hover:underline flex items-center gap-1.5 transition-colors">
+          <span>&larr;</span> Back to Toolbox
+        </a>
+        <span class="text-zinc-600">|</span>
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs font-mono uppercase tracking-wider text-zinc-400">100% Local Container Architect</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 text-xs font-mono text-zinc-400 bg-zinc-800/80 px-3 py-1.5 rounded-full border border-zinc-700/60">
+        <span>Zero-Sub Client Runtime</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full flex flex-col gap-6">
+    <!-- Title & SEO Lead -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-zinc-800/80">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-3">
+          Docker Run to Docker Compose & Kubernetes Architect
+        </h1>
+        <p class="text-sm text-zinc-400 mt-1 max-w-3xl leading-relaxed">
+          Transform messy, single-line CLI container commands into clean, production-ready <span class="text-emerald-400 font-medium">docker-compose.yml</span> and <span class="text-cyan-400 font-medium">Kubernetes manifests</span>. Audit CVE attack vectors, drop capabilities, and lock down ports in real time.
+        </p>
+      </div>
+      <!-- Quick Presets -->
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-medium text-zinc-400">Presets:</span>
+        <button type="button" onclick="loadPreset('postgres')" class="px-2.5 py-1 text-xs font-medium rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 hover:border-zinc-500 transition">PostgreSQL 16</button>
+        <button type="button" onclick="loadPreset('redis')" class="px-2.5 py-1 text-xs font-medium rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 hover:border-zinc-500 transition">Redis Cache</button>
+        <button type="button" onclick="loadPreset('ollama')" class="px-2.5 py-1 text-xs font-medium rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 hover:border-zinc-500 transition">Ollama LLM</button>
+        <button type="button" onclick="loadPreset('nginx')" class="px-2.5 py-1 text-xs font-medium rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 hover:border-zinc-500 transition">Hardened Nginx</button>
+      </div>
+    </div>
+
+    <!-- Main Grid Workspace -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- Left Pane: Input & Controls (7 Cols) -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <!-- Input Box -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <label for="cli-input" class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              Input Docker Run Command
+            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearInput()" class="text-xs text-zinc-400 hover:text-zinc-200 transition px-2 py-0.5 rounded hover:bg-zinc-800">
+                Clear
+              </button>
+              <button type="button" onclick="parseCliInput()" class="px-3 py-1 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs rounded-md shadow-sm transition flex items-center gap-1.5">
+                <span>Parse CLI</span>
+              </button>
+            </div>
+          </div>
+          <textarea id="cli-input" rows="4" class="w-full bg-zinc-950 border border-zinc-800 rounded-lg p-3 text-xs font-mono text-emerald-300 focus:outline-none focus:ring-1 focus:ring-emerald-500 leading-relaxed scrollbar-thin" placeholder="docker run -d --name web -p 8080:80 -v /data:/usr/share/nginx/html:ro --restart unless-stopped nginx:alpine" spellcheck="false"></textarea>
+        </div>
+
+        <!-- Inspector & Fine-Tuner Tabs -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-xl">
+          <div class="flex border-b border-zinc-800 bg-zinc-950/60 text-xs font-medium">
+            <button type="button" onclick="switchEditorTab('general')" id="tab-btn-general" class="px-4 py-2.5 border-b-2 border-emerald-400 text-white bg-zinc-900/40 font-semibold">Container & Net</button>
+            <button type="button" onclick="switchEditorTab('envvol')" id="tab-btn-envvol" class="px-4 py-2.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200">Envs & Mounts (<span id="badge-envvol">0</span>)</button>
+            <button type="button" onclick="switchEditorTab('security')" id="tab-btn-security" class="px-4 py-2.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200 flex items-center gap-1.5">
+              Security & Limits
+              <span id="security-flag-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            </button>
+          </div>
+
+          <!-- Tab 1: General & Network -->
+          <div id="tab-content-general" class="p-4 space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Image Identifier <span class="text-rose-400">*</span></label>
+                <input type="text" id="cfg-image" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="e.g. postgres:16-alpine">
+              </div>
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Container / Service Name</label>
+                <input type="text" id="cfg-name" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="e.g. app-database">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Restart Policy</label>
+                <select id="cfg-restart" onchange="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono">
+                  <option value="no">no</option>
+                  <option value="always">always</option>
+                  <option value="on-failure">on-failure</option>
+                  <option value="unless-stopped" selected>unless-stopped</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Network Mode</label>
+                <input type="text" id="cfg-network" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="e.g. backend-mesh">
+              </div>
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Working Directory</label>
+                <input type="text" id="cfg-workdir" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="/app">
+              </div>
+            </div>
+
+            <!-- Ports List -->
+            <div class="pt-2 border-t border-zinc-800">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-medium text-zinc-300">Port Mappings (-p / --publish)</span>
+                <button type="button" onclick="addPortRow()" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold">+ Add Port</button>
+              </div>
+              <div id="port-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Command / Args -->
+            <div class="pt-2 border-t border-zinc-800">
+              <label class="block text-zinc-400 font-medium mb-1">Override Command / Arguments</label>
+              <input type="text" id="cfg-command" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="--appendonly yes --requirepass mysecret">
+            </div>
+          </div>
+
+          <!-- Tab 2: Envs & Mounts -->
+          <div id="tab-content-envvol" class="p-4 space-y-4 text-xs hidden">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-medium text-zinc-300">Environment Variables (-e / --env)</span>
+                <button type="button" onclick="addEnvRow()" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold">+ Add Variable</button>
+              </div>
+              <div id="env-list" class="space-y-2 max-h-48 overflow-y-auto scrollbar-thin pr-1"></div>
+            </div>
+
+            <div class="pt-3 border-t border-zinc-800">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-medium text-zinc-300">Volume & Bind Mounts (-v / --volume)</span>
+                <button type="button" onclick="addVolumeRow()" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold">+ Add Mount</button>
+              </div>
+              <div id="vol-list" class="space-y-2 max-h-48 overflow-y-auto scrollbar-thin pr-1"></div>
+            </div>
+          </div>
+
+          <!-- Tab 3: Security & Limits -->
+          <div id="tab-content-security" class="p-4 space-y-4 text-xs hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Run User (UID:GID)</label>
+                <input type="text" id="cfg-user" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="10001:10001">
+                <span class="text-[10px] text-zinc-500">Default root (UID 0) triggers security warnings.</span>
+              </div>
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">Memory Limit (-m)</label>
+                <input type="text" id="cfg-mem" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="e.g. 512m, 2g">
+              </div>
+              <div>
+                <label class="block text-zinc-400 font-medium mb-1">CPU Quota (--cpus)</label>
+                <input type="text" id="cfg-cpu" oninput="updateFromForm()" class="w-full bg-zinc-950 border border-zinc-800 rounded px-2.5 py-1.5 text-zinc-200 focus:border-emerald-500 focus:outline-none font-mono" placeholder="e.g. 1.0, 0.5">
+              </div>
+            </div>
+
+            <!-- Security Toggles -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-zinc-800">
+              <label class="flex items-center gap-2 p-2.5 rounded bg-zinc-950/60 border border-zinc-800/80 cursor-pointer hover:border-zinc-700 transition">
+                <input type="checkbox" id="cfg-readonly" onchange="updateFromForm()" class="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500 bg-zinc-900">
+                <div>
+                  <div class="font-medium text-zinc-200">Read-only Root Filesystem</div>
+                  <div class="text-[10px] text-zinc-500">Prevents in-container persistence of malicious binaries</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded bg-zinc-950/60 border border-zinc-800/80 cursor-pointer hover:border-zinc-700 transition">
+                <input type="checkbox" id="cfg-nonewpriv" onchange="updateFromForm()" class="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500 bg-zinc-900">
+                <div>
+                  <div class="font-medium text-zinc-200">No-New-Privileges</div>
+                  <div class="text-[10px] text-zinc-500">Blocks setuid/setgid escalation exploits</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded bg-zinc-950/60 border border-zinc-800/80 cursor-pointer hover:border-zinc-700 transition">
+                <input type="checkbox" id="cfg-capdropall" onchange="updateFromForm()" class="rounded border-zinc-700 text-emerald-500 focus:ring-emerald-500 bg-zinc-900">
+                <div>
+                  <div class="font-medium text-zinc-200">Drop ALL Linux Capabilities</div>
+                  <div class="text-[10px] text-zinc-500">Applies cap_drop: [ALL] to strip host access</div>
+                </div>
+              </label>
+              <label class="flex items-center gap-2 p-2.5 rounded bg-zinc-950/60 border border-zinc-800/80 cursor-pointer hover:border-zinc-700 transition">
+                <input type="checkbox" id="cfg-privileged" onchange="updateFromForm()" class="rounded border-zinc-700 text-rose-500 focus:ring-rose-500 bg-zinc-900">
+                <div>
+                  <div class="font-medium text-rose-300">Privileged Container (--privileged)</div>
+                  <div class="text-[10px] text-rose-400/80">HIGH RISK: grants full host root privileges</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Pane: Audit & Generated Code Output (5 Cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        
+        <!-- Security Hardening Audit Card -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-4 shadow-xl flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="audit-score-icon" class="text-base">🛡️</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-zinc-200">Security Hardening Audit</span>
+            </div>
+            <button type="button" onclick="applyHardeningRules()" class="text-xs px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 border border-emerald-500/30 transition font-medium flex items-center gap-1">
+              <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+              Auto-Harden Spec
+            </button>
+          </div>
+          <div id="audit-findings" class="space-y-1.5 text-xs"></div>
+        </div>
+
+        <!-- Output Manifest Tabs & Code Area -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden shadow-xl flex flex-col">
+          <div class="flex items-center justify-between border-b border-zinc-800 bg-zinc-950/70 px-3 py-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="switchOutputTarget('compose')" id="out-tab-compose" class="px-2.5 py-1 text-xs font-semibold rounded bg-zinc-800 text-emerald-400 border border-zinc-700">Compose YAML</button>
+              <button type="button" onclick="switchOutputTarget('k8s')" id="out-tab-k8s" class="px-2.5 py-1 text-xs font-medium rounded text-zinc-400 hover:text-zinc-200">Kubernetes</button>
+              <button type="button" onclick="switchOutputTarget('cli')" id="out-tab-cli" class="px-2.5 py-1 text-xs font-medium rounded text-zinc-400 hover:text-zinc-200">Hardened Run</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="downloadManifest()" title="Download file" class="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              </button>
+              <button type="button" onclick="copyManifest()" id="copy-btn" class="px-2.5 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-medium rounded border border-zinc-700 flex items-center gap-1 transition">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span id="copy-btn-text">Copy</span>
+              </button>
+            </div>
+          </div>
+          <div class="relative">
+            <pre class="p-4 text-xs font-mono bg-zinc-950 text-zinc-300 overflow-x-auto max-h-[500px] scrollbar-thin select-all"><code id="output-code"></code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Educational Architecture Specs -->
+    <section class="mt-8 border-t border-zinc-800 pt-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-zinc-400">
+      <div class="space-y-1.5">
+        <h2 class="text-sm font-semibold text-zinc-200">Compose Spec v3+ Compatibility</h2>
+        <p>Generates modern, standard Compose file format without deprecated top-level version tags. Automatically nests services, explicit port protocols, volume definitions, and network declarations.</p>
+      </div>
+      <div class="space-y-1.5">
+        <h2 class="text-sm font-semibold text-zinc-200">Production Kubernetes Pod Synthesis</h2>
+        <p>Synthesizes matching Kubernetes Deployment, containerPort specs, resource requests/limits, securityContext primitives, and ClusterIP Services ready for `kubectl apply -f`.</p>
+      </div>
+      <div class="space-y-1.5">
+        <h2 class="text-sm font-semibold text-zinc-200">Zero-Privilege Security Hardening</h2>
+        <p>Flags wildcard host interface bindings, unconstrained memory/CPU quotas, root execution (UID 0), and sets read-only root filesystems to mitigate CVE container escape vectors.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-zinc-800/80 bg-zinc-950 text-zinc-500 py-6 text-xs text-center">
+    <p>All parsing and manifest synthesis runs 100% locally in your browser. No container tokens or architecture secrets leave your machine.</p>
+  </footer>
+
+  <!-- Client Application Logic -->
+  <script>
+    // State Container
+    let state = {
+      image: 'postgres:16-alpine',
+      name: 'postgres',
+      command: '',
+      restart: 'unless-stopped',
+      network: '',
+      workdir: '',
+      ports: [{ host: '127.0.0.1:5432', container: '5432', proto: 'tcp' }],
+      envs: [{ key: 'POSTGRES_DB', value: 'app_production' }, { key: 'POSTGRES_USER', value: 'postgres' }],
+      volumes: [{ host: 'postgres_data', container: '/var/lib/postgresql/data', mode: 'rw' }],
+      user: '999:999',
+      memLimit: '512m',
+      cpuLimit: '1.0',
+      readOnly: false,
+      noNewPrivileges: true,
+      capDropAll: true,
+      privileged: false
+    };
+
+    let currentOutput = 'compose'; // 'compose' | 'k8s' | 'cli'
+
+    // Tokenizer supporting escaped characters and quoted spaces
+    function tokenizeCli(cmd) {
+      let normalized = cmd.replace(/\\\r?\n/g, ' ').trim();
+      if (normalized.startsWith('docker run')) {
+        normalized = normalized.slice(10).trim();
+      } else if (normalized.startsWith('docker container run')) {
+        normalized = normalized.slice(20).trim();
+      }
+      const tokens = [];
+      let current = '';
+      let inDouble = false;
+      let inSingle = false;
+      for (let i = 0; i < normalized.length; i++) {
+        const c = normalized[i];
+        if (c === '"' && !inSingle) {
+          inDouble = !inDouble;
+        } else if (c === "'" && !inDouble) {
+          inSingle = !inSingle;
+        } else if (/\s/.test(c) && !inDouble && !inSingle) {
+          if (current.length > 0) {
+            tokens.push(current);
+            current = '';
+          }
+        } else {
+          current += c;
+        }
+      }
+      if (current.length > 0) tokens.push(current);
+      return tokens;
+    }
+
+    function parseCliInput() {
+      const raw = document.getElementById('cli-input').value.trim();
+      if (!raw) return;
+      const tokens = tokenizeCli(raw);
+      
+      let newPorts = [];
+      let newEnvs = [];
+      let newVols = [];
+      let newName = '';
+      let newRestart = 'unless-stopped';
+      let newNetwork = '';
+      let newWorkdir = '';
+      let newUser = '';
+      let newMem = '';
+      let newCpu = '';
+      let newReadOnly = false;
+      let newPrivileged = false;
+      let newNoNewPriv = false;
+      let newCapDropAll = false;
+      let imageCandidate = '';
+      let commandTokens = [];
+
+      let i = 0;
+      while (i < tokens.length) {
+        const token = tokens[i];
+        if (token === '-d' || token === '--detach' || token === '--rm' || token === '-it' || token === '-i' || token === '-t') {
+          i++;
+        } else if (token === '--name' || token.startsWith('--name=')) {
+          newName = token.startsWith('--name=') ? token.slice(7) : tokens[++i];
+          i++;
+        } else if (token === '-p' || token === '--publish' || token.startsWith('-p=') || token.startsWith('--publish=')) {
+          const val = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          if (val) {
+            const parts = val.split('/');
+            const proto = parts[1] || 'tcp';
+            const hostAndCont = parts[0];
+            const segments = hostAndCont.split(':');
+            if (segments.length === 1) {
+              newPorts.push({ host: segments[0], container: segments[0], proto });
+            } else if (segments.length === 2) {
+              newPorts.push({ host: segments[0], container: segments[1], proto });
+            } else if (segments.length === 3) {
+              newPorts.push({ host: segments[0] + ':' + segments[1], container: segments[2], proto });
+            }
+          }
+          i++;
+        } else if (token === '-e' || token === '--env' || token.startsWith('-e=') || token.startsWith('--env=')) {
+          const val = token.includes('=') ? token.split(/=(.+)/)[1] : tokens[++i];
+          if (val) {
+            const eqIdx = val.indexOf('=');
+            if (eqIdx !== -1) {
+              newEnvs.push({ key: val.slice(0, eqIdx), value: val.slice(eqIdx + 1) });
+            } else {
+              newEnvs.push({ key: val, value: '' });
+            }
+          }
+          i++;
+        } else if (token === '-v' || token === '--volume' || token.startsWith('-v=') || token.startsWith('--volume=')) {
+          const val = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          if (val) {
+            const parts = val.split(':');
+            if (parts.length === 1) {
+              newVols.push({ host: parts[0], container: parts[0], mode: 'rw' });
+            } else if (parts.length === 2) {
+              newVols.push({ host: parts[0], container: parts[1], mode: 'rw' });
+            } else if (parts.length >= 3) {
+              newVols.push({ host: parts[0], container: parts[1], mode: parts[2] });
+            }
+          }
+          i++;
+        } else if (token === '--network' || token.startsWith('--network=')) {
+          newNetwork = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          i++;
+        } else if (token === '--restart' || token.startsWith('--restart=')) {
+          newRestart = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          i++;
+        } else if (token === '-w' || token === '--workdir' || token.startsWith('--workdir=')) {
+          newWorkdir = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          i++;
+        } else if (token === '-u' || token === '--user' || token.startsWith('--user=')) {
+          newUser = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          i++;
+        } else if (token === '-m' || token === '--memory' || token.startsWith('--memory=')) {
+          newMem = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          i++;
+        } else if (token === '--cpus' || token.startsWith('--cpus=')) {
+          newCpu = token.includes('=') ? token.split('=')[1] : tokens[++i];
+          i++;
+        } else if (token === '--read-only') {
+          newReadOnly = true;
+          i++;
+        } else if (token === '--privileged') {
+          newPrivileged = true;
+          i++;
+        } else if (token === '--security-opt') {
+          const opt = tokens[++i] || '';
+          if (opt.includes('no-new-privileges')) newNoNewPriv = true;
+          i++;
+        } else if (token === '--cap-drop') {
+          const cap = (tokens[++i] || '').toUpperCase();
+          if (cap === 'ALL') newCapDropAll = true;
+          i++;
+        } else if (!imageCandidate) {
+          imageCandidate = token;
+          i++;
+        } else {
+          commandTokens.push(token);
+          i++;
+        }
+      }
+
+      if (imageCandidate) state.image = imageCandidate;
+      if (newName) state.name = newName;
+      else if (!state.name && imageCandidate) state.name = imageCandidate.split(':')[0].replace(/[^a-zA-Z0-9_-]/g, '-');
+      if (newPorts.length > 0) state.ports = newPorts;
+      if (newEnvs.length > 0) state.envs = newEnvs;
+      if (newVols.length > 0) state.volumes = newVols;
+      if (newRestart) state.restart = newRestart;
+      if (newNetwork) state.network = newNetwork;
+      if (newWorkdir) state.workdir = newWorkdir;
+      if (newUser) state.user = newUser;
+      if (newMem) state.memLimit = newMem;
+      if (newCpu) state.cpuLimit = newCpu;
+      if (newReadOnly) state.readOnly = newReadOnly;
+      if (newPrivileged) state.privileged = newPrivileged;
+      if (newNoNewPriv) state.noNewPrivileges = newNoNewPriv;
+      if (newCapDropAll) state.capDropAll = newCapDropAll;
+      state.command = commandTokens.join(' ');
+
+      syncFormFromState();
+      renderAll();
+    }
+
+    function syncFormFromState() {
+      document.getElementById('cfg-image').value = state.image || '';
+      document.getElementById('cfg-name').value = state.name || '';
+      document.getElementById('cfg-restart').value = state.restart || 'unless-stopped';
+      document.getElementById('cfg-network').value = state.network || '';
+      document.getElementById('cfg-workdir').value = state.workdir || '';
+      document.getElementById('cfg-command').value = state.command || '';
+      document.getElementById('cfg-user').value = state.user || '';
+      document.getElementById('cfg-mem').value = state.memLimit || '';
+      document.getElementById('cfg-cpu').value = state.cpuLimit || '';
+      document.getElementById('cfg-readonly').checked = !!state.readOnly;
+      document.getElementById('cfg-nonewpriv').checked = !!state.noNewPrivileges;
+      document.getElementById('cfg-capdropall').checked = !!state.capDropAll;
+      document.getElementById('cfg-privileged').checked = !!state.privileged;
+
+      renderPortRows();
+      renderEnvRows();
+      renderVolumeRows();
+      updateTabBadge();
+    }
+
+    function updateFromForm() {
+      state.image = document.getElementById('cfg-image').value.trim();
+      state.name = document.getElementById('cfg-name').value.trim() || 'app';
+      state.restart = document.getElementById('cfg-restart').value;
+      state.network = document.getElementById('cfg-network').value.trim();
+      state.workdir = document.getElementById('cfg-workdir').value.trim();
+      state.command = document.getElementById('cfg-command').value.trim();
+      state.user = document.getElementById('cfg-user').value.trim();
+      state.memLimit = document.getElementById('cfg-mem').value.trim();
+      state.cpuLimit = document.getElementById('cfg-cpu').value.trim();
+      state.readOnly = document.getElementById('cfg-readonly').checked;
+      state.noNewPrivileges = document.getElementById('cfg-nonewpriv').checked;
+      state.capDropAll = document.getElementById('cfg-capdropall').checked;
+      state.privileged = document.getElementById('cfg-privileged').checked;
+      renderAll();
+    }
+
+    function renderPortRows() {
+      const container = document.getElementById('port-list');
+      container.innerHTML = '';
+      if (state.ports.length === 0) {
+        container.innerHTML = '<span class="text-zinc-500 text-[11px] italic">No published ports.</span>';
+        return;
+      }
+      state.ports.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(p.host)}" onchange="updatePort(${idx}, 'host', this.value)" placeholder="Host (e.g. 127.0.0.1:8080)" class="flex-1 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-200 font-mono text-[11px]">
+          <span class="text-zinc-600 font-mono">:</span>
+          <input type="text" value="${escapeHtml(p.container)}" onchange="updatePort(${idx}, 'container', this.value)" placeholder="Container (e.g. 80)" class="w-24 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-200 font-mono text-[11px]">
+          <select onchange="updatePort(${idx}, 'proto', this.value)" class="bg-zinc-950 border border-zinc-800 rounded px-1.5 py-1 text-zinc-300 font-mono text-[11px]">
+            <option value="tcp" ${p.proto === 'tcp' ? 'selected' : ''}>tcp</option>
+            <option value="udp" ${p.proto === 'udp' ? 'selected' : ''}>udp</option>
+          </select>
+          <button type="button" onclick="removePortRow(${idx})" class="text-rose-400 hover:text-rose-300 p-1 text-xs">&times;</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addPortRow() {
+      state.ports.push({ host: '8080', container: '80', proto: 'tcp' });
+      renderPortRows();
+      renderAll();
+    }
+    function updatePort(idx, field, val) {
+      if (state.ports[idx]) {
+        state.ports[idx][field] = val.trim();
+        renderAll();
+      }
+    }
+    function removePortRow(idx) {
+      state.ports.splice(idx, 1);
+      renderPortRows();
+      renderAll();
+    }
+
+    function renderEnvRows() {
+      const container = document.getElementById('env-list');
+      container.innerHTML = '';
+      if (state.envs.length === 0) {
+        container.innerHTML = '<span class="text-zinc-500 text-[11px] italic">No environment variables configured.</span>';
+        return;
+      }
+      state.envs.forEach((e, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(e.key)}" onchange="updateEnv(${idx}, 'key', this.value)" placeholder="KEY" class="w-1/3 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-200 font-mono text-[11px]">
+          <span class="text-zinc-600 font-mono">=</span>
+          <input type="text" value="${escapeHtml(e.value)}" onchange="updateEnv(${idx}, 'value', this.value)" placeholder="VALUE" class="flex-1 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-200 font-mono text-[11px]">
+          <button type="button" onclick="removeEnvRow(${idx})" class="text-rose-400 hover:text-rose-300 p-1 text-xs">&times;</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addEnvRow() {
+      state.envs.push({ key: 'NEW_VAR', value: '' });
+      renderEnvRows();
+      updateTabBadge();
+      renderAll();
+    }
+    function updateEnv(idx, field, val) {
+      if (state.envs[idx]) {
+        state.envs[idx][field] = val.trim();
+        renderAll();
+      }
+    }
+    function removeEnvRow(idx) {
+      state.envs.splice(idx, 1);
+      renderEnvRows();
+      updateTabBadge();
+      renderAll();
+    }
+
+    function renderVolumeRows() {
+      const container = document.getElementById('vol-list');
+      container.innerHTML = '';
+      if (state.volumes.length === 0) {
+        container.innerHTML = '<span class="text-zinc-500 text-[11px] italic">No volume or bind mounts configured.</span>';
+        return;
+      }
+      state.volumes.forEach((v, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <input type="text" value="${escapeHtml(v.host)}" onchange="updateVolume(${idx}, 'host', this.value)" placeholder="Host Path / Named Vol" class="flex-1 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-200 font-mono text-[11px]">
+          <span class="text-zinc-600 font-mono">:</span>
+          <input type="text" value="${escapeHtml(v.container)}" onchange="updateVolume(${idx}, 'container', this.value)" placeholder="Container Path" class="flex-1 bg-zinc-950 border border-zinc-800 rounded px-2 py-1 text-zinc-200 font-mono text-[11px]">
+          <select onchange="updateVolume(${idx}, 'mode', this.value)" class="bg-zinc-950 border border-zinc-800 rounded px-1.5 py-1 text-zinc-300 font-mono text-[11px]">
+            <option value="rw" ${v.mode === 'rw' ? 'selected' : ''}>rw</option>
+            <option value="ro" ${v.mode === 'ro' ? 'selected' : ''}>ro</option>
+          </select>
+          <button type="button" onclick="removeVolumeRow(${idx})" class="text-rose-400 hover:text-rose-300 p-1 text-xs">&times;</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addVolumeRow() {
+      state.volumes.push({ host: 'app_data', container: '/data', mode: 'rw' });
+      renderVolumeRows();
+      updateTabBadge();
+      renderAll();
+    }
+    function updateVolume(idx, field, val) {
+      if (state.volumes[idx]) {
+        state.volumes[idx][field] = val.trim();
+        renderAll();
+      }
+    }
+    function removeVolumeRow(idx) {
+      state.volumes.splice(idx, 1);
+      renderVolumeRows();
+      updateTabBadge();
+      renderAll();
+    }
+
+    function updateTabBadge() {
+      const count = state.envs.length + state.volumes.length;
+      document.getElementById('badge-envvol').textContent = count;
+    }
+
+    function switchEditorTab(tab) {
+      const tabs = ['general', 'envvol', 'security'];
+      tabs.forEach(t => {
+        document.getElementById(`tab-content-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tab) {
+          btn.className = 'px-4 py-2.5 border-b-2 border-emerald-400 text-white bg-zinc-900/40 font-semibold';
+        } else {
+          btn.className = 'px-4 py-2.5 border-b-2 border-transparent text-zinc-400 hover:text-zinc-200';
+        }
+      });
+    }
+
+    function switchOutputTarget(target) {
+      currentOutput = target;
+      const targets = ['compose', 'k8s', 'cli'];
+      targets.forEach(t => {
+        const btn = document.getElementById(`out-tab-${t}`);
+        if (t === target) {
+          btn.className = 'px-2.5 py-1 text-xs font-semibold rounded bg-zinc-800 text-emerald-400 border border-zinc-700';
+        } else {
+          btn.className = 'px-2.5 py-1 text-xs font-medium rounded text-zinc-400 hover:text-zinc-200';
+        }
+      });
+      renderManifest();
+    }
+
+    // Security Audit Logic
+    function auditSecurity() {
+      const findings = [];
+      let issues = 0;
+
+      if (state.privileged) {
+        issues += 3;
+        findings.push({ level: 'critical', text: 'Privileged Mode enabled: bypasses kernel isolation.' });
+      }
+      if (!state.user || state.user === '0' || state.user === 'root' || state.user.startsWith('0:')) {
+        issues += 1;
+        findings.push({ level: 'warning', text: 'Running as root (UID 0): container breakouts risk host take-over.' });
+      }
+      if (!state.memLimit) {
+        issues += 1;
+        findings.push({ level: 'warning', text: 'No memory ceiling (-m): vulnerable to host OOM starvation.' });
+      }
+      if (!state.cpuLimit) {
+        findings.push({ level: 'info', text: 'Uncapped CPU quota: thread exhaustion can degrade node.' });
+      }
+      if (!state.readOnly) {
+        findings.push({ level: 'info', text: 'Root filesystem is writable: malware can alter system bins.' });
+      }
+      if (!state.noNewPrivileges) {
+        findings.push({ level: 'info', text: 'Missing no-new-privileges flag to block setuid exploits.' });
+      }
+      if (!state.capDropAll) {
+        findings.push({ level: 'info', text: 'Linux capabilities retained: cap_drop: [ALL] recommended.' });
+      }
+
+      const publicPorts = state.ports.filter(p => !p.host.startsWith('127.0.0.1') && !p.host.startsWith('localhost'));
+      if (publicPorts.length > 0) {
+        findings.push({ level: 'warning', text: `${publicPorts.length} port(s) bound publicly (0.0.0.0/wildcard interface).` });
+      }
+
+      if (!state.image.includes(':') || state.image.endsWith(':latest')) {
+        findings.push({ level: 'info', text: 'Unpinned image tag (`:latest`): reproducibility hazard.' });
+      }
+
+      // Render Findings
+      const auditContainer = document.getElementById('audit-findings');
+      auditContainer.innerHTML = '';
+      
+      if (findings.length === 0) {
+        auditContainer.innerHTML = `<div class="text-emerald-400 flex items-center gap-1.5 font-medium"><span>✓</span> Hardened benchmark passed: Zero critical findings detected.</div>`;
+        document.getElementById('audit-score-icon').textContent = '🛡️';
+        document.getElementById('security-flag-dot').className = 'w-2 h-2 rounded-full bg-emerald-500';
+      } else {
+        findings.forEach(f => {
+          const item = document.createElement('div');
+          let color = 'text-cyan-400 bg-cyan-950/40 border-cyan-800/40';
+          let icon = 'ℹ';
+          if (f.level === 'warning') {
+            color = 'text-amber-300 bg-amber-950/40 border-amber-800/50';
+            icon = '⚠';
+          } else if (f.level === 'critical') {
+            color = 'text-rose-300 bg-rose-950/50 border-rose-800/60';
+            icon = '✕';
+          }
+          item.className = `px-2 py-1 rounded border text-[11px] flex items-center gap-1.5 ${color}`;
+          item.innerHTML = `<span class="font-bold">${icon}</span><span>${escapeHtml(f.text)}</span>`;
+          auditContainer.appendChild(item);
+        });
+        
+        const dot = document.getElementById('security-flag-dot');
+        if (issues >= 2) {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+          document.getElementById('audit-score-icon').textContent = '⚠️';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          document.getElementById('audit-score-icon').textContent = '🛡️';
+        }
+      }
+    }
+
+    function applyHardeningRules() {
+      state.privileged = false;
+      state.noNewPrivileges = true;
+      state.capDropAll = true;
+      state.readOnly = true;
+      if (!state.user || state.user === '0' || state.user === 'root') {
+        state.user = '10001:10001';
+      }
+      if (!state.memLimit) {
+        state.memLimit = '512m';
+      }
+      if (!state.cpuLimit) {
+        state.cpuLimit = '1.0';
+      }
+      // Bind ports to localhost
+      state.ports = state.ports.map(p => {
+        let hostPart = p.host;
+        if (!hostPart.includes(':')) {
+          hostPart = '127.0.0.1:' + hostPart;
+        }
+        return { ...p, host: hostPart };
+      });
+
+      syncFormFromState();
+      renderAll();
+    }
+
+    // Manifest Generators
+    function generateComposeYaml() {
+      const sName = (state.name || 'service').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+      const lines = [];
+      lines.push('services:');
+      lines.push(`  ${sName}:`);
+      lines.push(`    image: ${state.image || 'ubuntu:22.04'}`);
+      if (state.name) lines.push(`    container_name: ${state.name}`);
+      if (state.restart && state.restart !== 'no') lines.push(`    restart: ${state.restart}`);
+      if (state.user) lines.push(`    user: "${state.user}"`);
+      if (state.workdir) lines.push(`    working_dir: ${state.workdir}`);
+      if (state.command) lines.push(`    command: ${state.command}`);
+      if (state.network) lines.push(`    networks:\n      - ${state.network}`);
+
+      // Security Options
+      if (state.privileged) {
+        lines.push('    privileged: true');
+      }
+      if (state.readOnly) {
+        lines.push('    read_only: true');
+      }
+      
+      const secOpts = [];
+      if (state.noNewPrivileges) secOpts.push('no-new-privileges:true');
+      if (secOpts.length > 0) {
+        lines.push('    security_opt:');
+        secOpts.forEach(opt => lines.push(`      - ${opt}`));
+      }
+      if (state.capDropAll) {
+        lines.push('    cap_drop:');
+        lines.push('      - ALL');
+      }
+
+      // Resources
+      if (state.memLimit || state.cpuLimit) {
+        lines.push('    deploy:');
+        lines.push('      resources:');
+        lines.push('        limits:');
+        if (state.cpuLimit) lines.push(`          cpus: '${state.cpuLimit}'`);
+        if (state.memLimit) lines.push(`          memory: ${state.memLimit}`);
+      }
+
+      // Ports
+      if (state.ports.length > 0) {
+        lines.push('    ports:');
+        state.ports.forEach(p => {
+          const protoStr = p.proto && p.proto !== 'tcp' ? `/${p.proto}` : '';
+          lines.push(`      - "${p.host}:${p.container}${protoStr}"`);
+        });
+      }
+
+      // Environment
+      if (state.envs.length > 0) {
+        lines.push('    environment:');
+        state.envs.forEach(e => {
+          lines.push(`      ${e.key}: "${e.value}"`);
+        });
+      }
+
+      // Volumes
+      const namedVolumes = [];
+      if (state.volumes.length > 0) {
+        lines.push('    volumes:');
+        state.volumes.forEach(v => {
+          const modeStr = v.mode && v.mode !== 'rw' ? `:${v.mode}` : '';
+          lines.push(`      - ${v.host}:${v.container}${modeStr}`);
+          if (!v.host.startsWith('/') && !v.host.startsWith('./') && !v.host.startsWith('~')) {
+            if (!namedVolumes.includes(v.host)) namedVolumes.push(v.host);
+          }
+        });
+      }
+
+      // Top-level Named Volumes block
+      if (namedVolumes.length > 0) {
+        lines.push('');
+        lines.push('volumes:');
+        namedVolumes.forEach(nv => {
+          lines.push(`  ${nv}:`);
+        });
+      }
+
+      // Top-level Networks block
+      if (state.network) {
+        lines.push('');
+        lines.push('networks:');
+        lines.push(`  ${state.network}:`);
+        lines.push('    driver: bridge');
+      }
+
+      return lines.join('\n');
+    }
+
+    function generateKubernetesYaml() {
+      const sName = (state.name || 'service').toLowerCase().replace(/[^a-z0-9_-]/g, '-');
+      const lines = [];
+      
+      // Deployment
+      lines.push('apiVersion: apps/v1');
+      lines.push('kind: Deployment');
+      lines.push('metadata:');
+      lines.push(`  name: ${sName}`);
+      lines.push('  labels:');
+      lines.push(`    app: ${sName}`);
+      lines.push('spec:');
+      lines.push('  replicas: 1');
+      lines.push('  selector:');
+      lines.push('    matchLabels:');
+      lines.push(`      app: ${sName}`);
+      lines.push('  template:');
+      lines.push('    metadata:');
+      lines.push('      labels:');
+      lines.push(`        app: ${sName}`);
+      lines.push('    spec:');
+
+      if (state.user && state.user.includes(':')) {
+        const [uid, gid] = state.user.split(':');
+        lines.push('      securityContext:');
+        lines.push(`        runAsUser: ${uid}`);
+        lines.push(`        runAsGroup: ${gid}`);
+        lines.push('        runAsNonRoot: true');
+      }
+
+      lines.push('      containers:');
+      lines.push(`        - name: ${sName}`);
+      lines.push(`          image: ${state.image || 'ubuntu:22.04'}`);
+      if (state.command) {
+        lines.push(`          args: [${state.command.split(' ').map(c => `"${c}"`).join(', ')}]`);
+      }
+
+      // Container Security Context
+      const cSec = [];
+      if (state.readOnly) cSec.push('            readOnlyRootFilesystem: true');
+      if (state.privileged) cSec.push('            privileged: true');
+      if (state.noNewPrivileges) cSec.push('            allowPrivilegeEscalation: false');
+      if (state.capDropAll) {
+        cSec.push('            capabilities:');
+        cSec.push('              drop: ["ALL"]');
+      }
+      if (cSec.length > 0) {
+        lines.push('          securityContext:');
+        cSec.forEach(s => lines.push(s));
+      }
+
+      // Container Ports
+      if (state.ports.length > 0) {
+        lines.push('          ports:');
+        state.ports.forEach(p => {
+          const cPort = p.container.split(':')[0];
+          lines.push(`            - containerPort: ${cPort}`);
+          lines.push(`              protocol: ${p.proto.toUpperCase()}`);
+        });
+      }
+
+      // Environment
+      if (state.envs.length > 0) {
+        lines.push('          env:');
+        state.envs.forEach(e => {
+          lines.push(`            - name: ${e.key}`);
+          lines.push(`              value: "${e.value}"`);
+        });
+      }
+
+      // Resources
+      if (state.memLimit || state.cpuLimit) {
+        lines.push('          resources:');
+        lines.push('            limits:');
+        if (state.cpuLimit) lines.push(`              cpu: "${state.cpuLimit}"`);
+        if (state.memLimit) lines.push(`              memory: "${state.memLimit}"`);
+        lines.push('            requests:');
+        if (state.cpuLimit) lines.push(`              cpu: "${Math.max(0.1, parseFloat(state.cpuLimit) * 0.5).toFixed(1)}"`);
+        if (state.memLimit) lines.push(`              memory: "${state.memLimit}"`);
+      }
+
+      // Volumes Mounts in Container
+      if (state.volumes.length > 0) {
+        lines.push('          volumeMounts:');
+        state.volumes.forEach((v, idx) => {
+          const vName = `vol-${idx + 1}`;
+          lines.push(`            - name: ${vName}`);
+          lines.push(`              mountPath: ${v.container}`);
+          if (v.mode === 'ro') lines.push('              readOnly: true');
+        });
+        lines.push('      volumes:');
+        state.volumes.forEach((v, idx) => {
+          const vName = `vol-${idx + 1}`;
+          lines.push(`        - name: ${vName}`);
+          lines.push('          emptyDir: {}');
+        });
+      }
+
+      // Add matching Service if ports exist
+      if (state.ports.length > 0) {
+        lines.push('---');
+        lines.push('apiVersion: v1');
+        lines.push('kind: Service');
+        lines.push('metadata:');
+        lines.push(`  name: ${sName}-svc`);
+        lines.push('spec:');
+        lines.push('  type: ClusterIP');
+        lines.push('  selector:');
+        lines.push(`    app: ${sName}`);
+        lines.push('  ports:');
+        state.ports.forEach(p => {
+          const cPort = p.container.split(':')[0];
+          lines.push(`    - protocol: ${p.proto.toUpperCase()}`);
+          lines.push(`      port: ${cPort}`);
+          lines.push(`      targetPort: ${cPort}`);
+        });
+      }
+
+      return lines.join('\n');
+    }
+
+    function generateHardenedCli() {
+      const parts = ['docker run -d'];
+      if (state.name) parts.push(`  --name ${state.name}`);
+      if (state.restart) parts.push(`  --restart ${state.restart}`);
+      if (state.network) parts.push(`  --network ${state.network}`);
+      if (state.workdir) parts.push(`  -w ${state.workdir}`);
+      if (state.user) parts.push(`  -u ${state.user}`);
+      if (state.memLimit) parts.push(`  -m ${state.memLimit}`);
+      if (state.cpuLimit) parts.push(`  --cpus ${state.cpuLimit}`);
+      if (state.readOnly) parts.push('  --read-only');
+      if (state.privileged) parts.push('  --privileged');
+      if (state.noNewPrivileges) parts.push('  --security-opt no-new-privileges:true');
+      if (state.capDropAll) parts.push('  --cap-drop ALL');
+
+      state.ports.forEach(p => {
+        const protoStr = p.proto && p.proto !== 'tcp' ? `/${p.proto}` : '';
+        parts.push(`  -p ${p.host}:${p.container}${protoStr}`);
+      });
+
+      state.envs.forEach(e => {
+        parts.push(`  -e ${e.key}="${e.value}"`);
+      });
+
+      state.volumes.forEach(v => {
+        const modeStr = v.mode && v.mode !== 'rw' ? `:${v.mode}` : '';
+        parts.push(`  -v ${v.host}:${v.container}${modeStr}`);
+      });
+
+      parts.push(`  ${state.image || 'ubuntu:22.04'}`);
+      if (state.command) parts.push(`  ${state.command}`);
+
+      return parts.join(' \\\n');
+    }
+
+    function renderManifest() {
+      let code = '';
+      if (currentOutput === 'compose') {
+        code = generateComposeYaml();
+      } else if (currentOutput === 'k8s') {
+        code = generateKubernetesYaml();
+      } else if (currentOutput === 'cli') {
+        code = generateHardenedCli();
+      }
+      document.getElementById('output-code').textContent = code;
+    }
+
+    function renderAll() {
+      auditSecurity();
+      renderManifest();
+    }
+
+    function clearInput() {
+      document.getElementById('cli-input').value = '';
+      document.getElementById('cli-input').focus();
+    }
+
+    function copyManifest() {
+      const code = document.getElementById('output-code').textContent;
+      if (!code) return;
+      navigator.clipboard.writeText(code).then(() => {
+        const btnText = document.getElementById('copy-btn-text');
+        btnText.textContent = 'Copied!';
+        setTimeout(() => { btnText.textContent = 'Copy'; }, 2000);
+      });
+    }
+
+    function downloadManifest() {
+      const code = document.getElementById('output-code').textContent;
+      if (!code) return;
+      let filename = 'docker-compose.yml';
+      let mime = 'text/yaml';
+      if (currentOutput === 'k8s') filename = 'k8s-deployment.yaml';
+      else if (currentOutput === 'cli') { filename = 'run-hardened.sh'; mime = 'text/x-shellscript'; }
+
+      const blob = new Blob([code], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function loadPreset(key) {
+      if (key === 'postgres') {
+        document.getElementById('cli-input').value = `docker run -d \\
+  --name db-postgres \\
+  -p 127.0.0.1:5432:5432 \\
+  -e POSTGRES_DB=app_db \\
+  -e POSTGRES_USER=postgres \\
+  -e POSTGRES_PASSWORD=secure_pass_here \\
+  -v pgdata:/var/lib/postgresql/data \\
+  --restart unless-stopped \\
+  -m 1g \\
+  --cpus 2.0 \\
+  postgres:16-alpine`;
+      } else if (key === 'redis') {
+        document.getElementById('cli-input').value = `docker run -d \\
+  --name redis-cache \\
+  -p 127.0.0.1:6379:6379 \\
+  -v redisdata:/data \\
+  --restart unless-stopped \\
+  -m 512m \\
+  --cpus 1.0 \\
+  redis:7.2-alpine redis-server --appendonly yes --requirepass auth123`;
+      } else if (key === 'ollama') {
+        document.getElementById('cli-input').value = `docker run -d \\
+  --name ollama-ai \\
+  -p 127.0.0.1:11434:11434 \\
+  -v ollama_models:/root/.ollama \\
+  --restart unless-stopped \\
+  -m 8g \\
+  --cpus 4.0 \\
+  ollama/ollama:latest`;
+      } else if (key === 'nginx') {
+        document.getElementById('cli-input').value = `docker run -d \\
+  --name web-proxy \\
+  -p 80:80 \\
+  -p 443:443 \\
+  -v /etc/nginx/nginx.conf:/etc/nginx/nginx.conf:ro \\
+  -v /var/www/html:/usr/share/nginx/html:ro \\
+  --read-only \\
+  --security-opt no-new-privileges:true \\
+  --cap-drop ALL \\
+  -u 101:101 \\
+  -m 256m \\
+  nginx:1.27-alpine`;
+      }
+      parseCliInput();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFormFromState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
