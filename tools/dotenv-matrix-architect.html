@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dotenv Matrix Architect & Secret Leak Auditor — Zero-Sub Toolbox</title>
+  <meta name="description" content="Air-gapped local .env auditor, multi-environment diff matrix, entropy leak inspector, and instant compiler to Zod schemas, Kubernetes Secrets, and Terraform tfvars.">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            zinc: {
+              925: '#101014',
+              950: '#09090b'
+            }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/20 selection:text-emerald-300">
+
+  <!-- Top Banner Nav -->
+  <header class="border-b border-zinc-800/80 bg-zinc-900/60 backdrop-blur sticky top-0 z-50 px-4 lg:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <a href="../index.html" class="text-xs font-medium text-emerald-400 hover:text-emerald-300 transition-colors flex items-center gap-1.5">
+        <span>←</span> Back to Toolbox
+      </a>
+      <span class="text-zinc-700">|</span>
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-emerald-950/80 text-emerald-400 border border-emerald-800/60">
+        Air-Gapped & Client-Side Only
+      </span>
+    </div>
+    <div class="flex items-center gap-3 text-xs text-zinc-400">
+      <span class="flex items-center gap-1">
+        <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+        Zero Network Ingress
+      </span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-zinc-800/60">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white flex items-center gap-3">
+          Dotenv Matrix Architect & Secret Leak Auditor
+        </h1>
+        <p class="mt-1 text-sm text-zinc-400 max-w-3xl">
+          Audit environment configurations locally without SaaS telemetry. Compare multiple stages, detect high-entropy keys & plaintext leaks, sanitize into safe <code class="text-zinc-300 font-mono">.env.example</code>, and compile to Zod, Kubernetes, or Terraform.
+        </p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-preset-next" class="px-3 py-1.5 text-xs font-mono bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-md transition">
+          Load Next.js Sample
+        </button>
+        <button id="btn-preset-api" class="px-3 py-1.5 text-xs font-mono bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 rounded-md transition">
+          Load Microservice Sample
+        </button>
+        <button id="btn-clear" class="px-3 py-1.5 text-xs font-mono bg-rose-950/30 hover:bg-rose-900/50 text-rose-300 border border-rose-900/40 rounded-md transition">
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Editor Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Primary Environment (Target / Prod / Local) -->
+      <div class="flex flex-col rounded-xl bg-zinc-900/60 border border-zinc-800/80 overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-zinc-900/90 border-b border-zinc-800">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+            <span class="text-xs font-semibold tracking-wider uppercase text-zinc-300">Active Env (.env / .env.local)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-mask-toggle" class="text-xs px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 font-mono transition flex items-center gap-1.5">
+              <span id="mask-icon">👁</span> <span id="mask-text">Mask Values</span>
+            </button>
+            <label class="text-xs px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 cursor-pointer transition font-mono">
+              Import
+              <input type="file" id="file-input-active" class="hidden" accept=".env*,.txt">
+            </label>
+          </div>
+        </div>
+        <textarea id="env-active-input" spellcheck="false" class="w-full h-72 sm:h-80 bg-zinc-950/80 p-4 font-mono text-xs sm:text-sm text-zinc-200 placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-emerald-500/50 resize-y" placeholder="# Paste your active .env file here...
+NODE_ENV=production
+PORT=8080
+DATABASE_URL=postgres://app_user:db_password_xyz@db.internal:5432/primary_db
+JWT_SECRET=c8f8b394e1d7a3f892cbe3412aef91206b0d9120194881adbc902
+STRIPE_WEBHOOK_SECRET=whsec_placeholder1234567890abcdef
+AWS_S3_BUCKET=prod-assets-vault
+DEBUG=false
+API_TIMEOUT_MS=5000
+PUBLIC_APP_URL=https://app.example.com
+LEGACY_SERVICE_HOST=http://127.0.0.1:3000"></textarea>
+        <div class="px-4 py-2 bg-zinc-900/70 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400 flex justify-between items-center">
+          <span id="active-env-stats">0 keys parsed</span>
+          <button id="btn-generate-example" class="text-emerald-400 hover:text-emerald-300 hover:underline">Create Sanitized .env.example</button>
+        </div>
+      </div>
+
+      <!-- Reference Environment (.env.example or Staging) -->
+      <div class="flex flex-col rounded-xl bg-zinc-900/60 border border-zinc-800/80 overflow-hidden shadow-2xl">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-zinc-900/90 border-b border-zinc-800">
+          <div class="flex items-center gap-2">
+            <span class="h-2.5 w-2.5 rounded-full bg-cyan-400"></span>
+            <span class="text-xs font-semibold tracking-wider uppercase text-zinc-300">Reference / Staging (.env.example)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="text-xs px-2 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded border border-zinc-700 cursor-pointer transition font-mono">
+              Import
+              <input type="file" id="file-input-ref" class="hidden" accept=".env*,.txt">
+            </label>
+          </div>
+        </div>
+        <textarea id="env-ref-input" spellcheck="false" class="w-full h-72 sm:h-80 bg-zinc-950/80 p-4 font-mono text-xs sm:text-sm text-zinc-200 placeholder-zinc-600 focus:outline-none focus:ring-1 focus:ring-cyan-500/50 resize-y" placeholder="# Reference or Staging template
+NODE_ENV=development
+PORT=3000
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/dev_db
+JWT_SECRET=super-secret-template-key
+STRIPE_WEBHOOK_SECRET=whsec_dev_mock
+AWS_S3_BUCKET=dev-assets
+DEBUG=true
+API_TIMEOUT_MS=10000
+PUBLIC_APP_URL=http://localhost:3000
+SENTRY_DSN=https://examplePublicKey@o0.ingest.sentry.io/0"></textarea>
+        <div class="px-4 py-2 bg-zinc-900/70 border-t border-zinc-800/80 text-[11px] font-mono text-zinc-400 flex justify-between items-center">
+          <span id="ref-env-stats">0 keys parsed</span>
+          <span class="text-zinc-500">Used for matrix parity validation</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      <div class="bg-zinc-900/70 border border-zinc-800/80 p-4 rounded-xl flex flex-col justify-between">
+        <span class="text-xs font-mono uppercase text-zinc-400">Active Variables</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="stat-total-keys" class="text-2xl font-bold font-mono text-white">0</span>
+          <span class="text-xs text-zinc-500">definitions</span>
+        </div>
+      </div>
+      <div class="bg-zinc-900/70 border border-zinc-800/80 p-4 rounded-xl flex flex-col justify-between">
+        <span class="text-xs font-mono uppercase text-zinc-400">Missing In Reference</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="stat-missing-ref" class="text-2xl font-bold font-mono text-amber-400">0</span>
+          <span class="text-xs text-amber-500/80">untracked in repo</span>
+        </div>
+      </div>
+      <div class="bg-zinc-900/70 border border-zinc-800/80 p-4 rounded-xl flex flex-col justify-between">
+        <span class="text-xs font-mono uppercase text-zinc-400">Missing In Active</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="stat-missing-active" class="text-2xl font-bold font-mono text-cyan-400">0</span>
+          <span class="text-xs text-cyan-500/80">unset env vars</span>
+        </div>
+      </div>
+      <div class="bg-zinc-900/70 border border-zinc-800/80 p-4 rounded-xl flex flex-col justify-between">
+        <span class="text-xs font-mono uppercase text-zinc-400">Security Vulnerabilities</span>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="stat-security-issues" class="text-2xl font-bold font-mono text-rose-400">0</span>
+          <span class="text-xs text-rose-500/80">leaks & flags</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabbed Analysis & Synthesizer Suite -->
+    <div class="rounded-xl bg-zinc-900/80 border border-zinc-800 overflow-hidden shadow-2xl">
+      <!-- Tab Navigation -->
+      <div class="flex flex-wrap border-b border-zinc-800 bg-zinc-950/40 px-3 pt-2 gap-1.5">
+        <button class="tab-btn active px-4 py-2 text-xs font-medium rounded-t-lg transition border-t-2 border-emerald-500 bg-zinc-900 text-white flex items-center gap-2" data-target="tab-security">
+          <span class="h-2 w-2 rounded-full bg-rose-500"></span> Security & Leak Audit
+        </button>
+        <button class="tab-btn px-4 py-2 text-xs font-medium rounded-t-lg transition border-t-2 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 flex items-center gap-2" data-target="tab-matrix">
+          <span>⚔️</span> Comparative Matrix
+        </button>
+        <button class="tab-btn px-4 py-2 text-xs font-medium rounded-t-lg transition border-t-2 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 flex items-center gap-2" data-target="tab-codegen">
+          <span>⚡</span> Schema & DevOps Synthesizer
+        </button>
+        <button class="tab-btn px-4 py-2 text-xs font-medium rounded-t-lg transition border-t-2 border-transparent text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 flex items-center gap-2" data-target="tab-sanitizer">
+          <span>🛡️</span> Sanitized .env.example
+        </button>
+      </div>
+
+      <!-- TAB 1: Security & Entropy Leak Audit -->
+      <div id="tab-security" class="tab-content p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between pb-3 border-b border-zinc-800/80">
+          <div>
+            <h2 class="text-base font-semibold text-white">Air-Gapped Security & Leak Inspector</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Calculates Shannon entropy, detects embedded DB credentials, localhost bindings, and sensitive naming leaks.</p>
+          </div>
+          <span id="security-badge-status" class="px-2.5 py-1 rounded text-xs font-mono font-medium bg-zinc-800 text-zinc-300">Analyzing...</span>
+        </div>
+        
+        <div id="security-findings-container" class="space-y-3">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- TAB 2: Comparative Matrix -->
+      <div id="tab-matrix" class="tab-content p-4 sm:p-6 hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-zinc-800/80">
+          <div>
+            <h2 class="text-base font-semibold text-white">Environment Parity Matrix</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Side-by-side variable status, type inference, and default alignment.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="matrix-filter" placeholder="Filter variables..." class="px-3 py-1 text-xs bg-zinc-950 border border-zinc-800 rounded font-mono text-zinc-200 focus:outline-none focus:border-zinc-700 w-44 sm:w-56">
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-zinc-800/80 rounded-lg">
+          <table class="w-full text-left text-xs font-mono">
+            <thead class="bg-zinc-950/70 text-zinc-400 border-b border-zinc-800">
+              <tr>
+                <th class="py-2.5 px-3">Variable Key</th>
+                <th class="py-2.5 px-3">Inferred Type</th>
+                <th class="py-2.5 px-3">Status</th>
+                <th class="py-2.5 px-3">Active Value</th>
+                <th class="py-2.5 px-3">Reference Value</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-zinc-800/50 bg-zinc-900/30">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: DevOps & Schema Generator -->
+      <div id="tab-codegen" class="tab-content p-4 sm:p-6 hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+          <div>
+            <h2 class="text-base font-semibold text-white">DevOps & Type-Safe Code Synthesizer</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Compile parsed variables into strongly-typed validation schemas and infrastructure manifests.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="codegen-format-select" class="px-3 py-1.5 text-xs font-mono bg-zinc-950 text-emerald-400 border border-zinc-700 rounded-md focus:outline-none">
+              <option value="zod">TypeScript (Zod Schema)</option>
+              <option value="k8s-secret">Kubernetes Secret (YAML)</option>
+              <option value="k8s-configmap">Kubernetes ConfigMap (YAML)</option>
+              <option value="docker-compose">Docker Compose environment: block</option>
+              <option value="tfvars">Terraform (terraform.tfvars)</option>
+              <option value="shell-export">Shell Script (export VAR=...)</option>
+              <option value="json">Raw JSON Object</option>
+            </select>
+            <button id="btn-copy-code" class="px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white rounded-md transition font-mono flex items-center gap-1">
+              <span>Copy Output</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="relative">
+          <pre id="codegen-output" class="w-full h-80 sm:h-96 bg-zinc-950 p-4 rounded-lg font-mono text-xs sm:text-sm text-zinc-200 overflow-auto border border-zinc-800 selection:bg-emerald-500/30"></pre>
+        </div>
+      </div>
+
+      <!-- TAB 4: Sanitizer Output -->
+      <div id="tab-sanitizer" class="tab-content p-4 sm:p-6 hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+          <div>
+            <h2 class="text-base font-semibold text-white">Anonymized .env.example Generator</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Safe for Git commits. Replaces real credentials with placeholder archetypes while retaining comments.</p>
+          </div>
+          <button id="btn-copy-sanitized" class="px-3 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-500 text-white rounded-md transition font-mono">
+            Copy .env.example
+          </button>
+        </div>
+        <textarea id="sanitizer-output" readonly spellcheck="false" class="w-full h-80 sm:h-96 bg-zinc-950 p-4 font-mono text-xs sm:text-sm text-emerald-400/90 rounded-lg border border-zinc-800 focus:outline-none resize-y"></textarea>
+      </div>
+    </div>
+
+    <!-- Informational Feature Highlights -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-4 text-xs text-zinc-400">
+      <div class="p-4 rounded-xl bg-zinc-900/30 border border-zinc-800/60 space-y-1.5">
+        <h3 class="text-zinc-200 font-semibold font-mono text-sm flex items-center gap-1.5">
+          <span class="text-emerald-400">✓</span> Shannon Entropy Analysis
+        </h3>
+        <p class="leading-relaxed">High cryptographic randomness indicates unencrypted API keys or production database passwords accidentally staged in shared configuration files.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-zinc-900/30 border border-zinc-800/60 space-y-1.5">
+        <h3 class="text-zinc-200 font-semibold font-mono text-sm flex items-center gap-1.5">
+          <span class="text-emerald-400">✓</span> Strict Parity Matrix
+        </h3>
+        <p class="leading-relaxed">Catches missing production variables before deployment incidents occur, cross-checking current configs against your committed sample templates.</p>
+      </div>
+      <div class="p-4 rounded-xl bg-zinc-900/30 border border-zinc-800/60 space-y-1.5">
+        <h3 class="text-zinc-200 font-semibold font-mono text-sm flex items-center gap-1.5">
+          <span class="text-emerald-400">✓</span> Zero Data Leakage
+        </h3>
+        <p class="leading-relaxed">Executed 100% locally in browser memory. No telemetry, third-party analytics, or background HTTP requests are ever initiated.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast notification banner -->
+  <div id="toast" class="fixed bottom-5 right-5 transform translate-y-16 opacity-0 transition-all duration-300 pointer-events-none px-4 py-2.5 rounded-lg bg-emerald-500 text-zinc-950 font-medium text-xs font-mono shadow-2xl flex items-center gap-2 z-50">
+    <span id="toast-message">Copied to clipboard</span>
+  </div>
+
+  <script>
+    // State
+    let isMasked = false;
+
+    // Elements
+    const activeInput = document.getElementById('env-active-input');
+    const refInput = document.getElementById('env-ref-input');
+    const btnMaskToggle = document.getElementById('btn-mask-toggle');
+    const maskIcon = document.getElementById('mask-icon');
+    const maskText = document.getElementById('mask-text');
+    const activeStats = document.getElementById('active-env-stats');
+    const refStats = document.getElementById('ref-env-stats');
+    const statTotalKeys = document.getElementById('stat-total-keys');
+    const statMissingRef = document.getElementById('stat-missing-ref');
+    const statMissingActive = document.getElementById('stat-missing-active');
+    const statSecurityIssues = document.getElementById('stat-security-issues');
+    const securityFindingsContainer = document.getElementById('security-findings-container');
+    const securityBadgeStatus = document.getElementById('security-badge-status');
+    const matrixTbody = document.getElementById('matrix-tbody');
+    const matrixFilter = document.getElementById('matrix-filter');
+    const codegenSelect = document.getElementById('codegen-format-select');
+    const codegenOutput = document.getElementById('codegen-output');
+    const sanitizerOutput = document.getElementById('sanitizer-output');
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toast-message');
+
+    // Helper: Toast trigger
+    function showToast(msg) {
+      toastMessage.textContent = msg;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2500);
+    }
+
+    // Helper: Shannon Entropy calculation
+    function calcEntropy(str) {
+      if (!str || str.length === 0) return 0;
+      const freqs = {};
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        freqs[ch] = (freqs[ch] || 0) + 1;
+      }
+      let entropy = 0;
+      const len = str.length;
+      for (const ch in freqs) {
+        const p = freqs[ch] / len;
+        entropy -= p * Math.log2(p);
+      }
+      return entropy;
+    }
+
+    // Parser: Parse dotenv lines preserving comments and key-values
+    function parseDotenv(text) {
+      const lines = text.split(/\r?\n/);
+      const entries = [];
+      const map = new Map();
+
+      lines.forEach((rawLine, index) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed || trimmed.startsWith('#')) {
+          entries.push({ type: 'comment', raw: rawLine, lineNum: index + 1 });
+          return;
+        }
+
+        // match KEY=VALUE (supports export prefix)
+        const cleanLine = trimmed.replace(/^export\s+/, '');
+        const eqIndex = cleanLine.indexOf('=');
+
+        if (eqIndex === -1) {
+          entries.push({ type: 'malformed', raw: rawLine, lineNum: index + 1 });
+          return;
+        }
+
+        const key = cleanLine.substring(0, eqIndex).trim();
+        let val = cleanLine.substring(eqIndex + 1).trim();
+
+        // Strip wrapping quotes if matching
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.substring(1, val.length - 1);
+        }
+
+        const parsedItem = {
+          type: 'pair',
+          key,
+          value: val,
+          lineNum: index + 1,
+          raw: rawLine
+        };
+        entries.push(parsedItem);
+        map.set(key, val);
+      });
+
+      return { entries, map };
+    }
+
+    // Infer Type of value
+    function inferType(val) {
+      if (val === undefined || val === null) return 'undefined';
+      const lower = String(val).toLowerCase().trim();
+      if (lower === 'true' || lower === 'false') return 'boolean';
+      if (/^-?\d+$/.test(val)) return 'integer';
+      if (/^-?\d+(\.\d+)?$/.test(val)) return 'number';
+      if (/^https?:\/\//i.test(val)) return 'url';
+      if (/^postgres(?:ql)?:\/\//i.test(val) || /^mongodb(?:\+srv)?:\/\//i.test(val) || /^mysql:\/\//i.test(val) || /^redis:\/\//i.test(val)) return 'db_uri';
+      if (lower.startsWith('{') && lower.endsWith('}')) {
+        try { JSON.parse(val); return 'json'; } catch (e) {}
+      }
+      if (lower.startsWith('[') && lower.endsWith(']')) {
+        try { JSON.parse(val); return 'array'; } catch (e) {}
+      }
+      return 'string';
+    }
+
+    // Mask a sensitive string
+    function maskValue(val) {
+      if (!val) return '';
+      if (val.length <= 4) return '••••';
+      return val.substring(0, 2) + '••••••••' + val.substring(val.length - 2);
+    }
+
+    // Main Analyzer Engine
+    function analyzeEnvironments() {
+      const activeParsed = parseDotenv(activeInput.value);
+      const refParsed = parseDotenv(refInput.value);
+
+      const activeKeys = Array.from(activeParsed.map.keys());
+      const refKeys = Array.from(refParsed.map.keys());
+      const allKeys = Array.from(new Set([...activeKeys, ...refKeys])).sort();
+
+      // Stats count
+      activeStats.textContent = `${activeKeys.length} keys parsed`;
+      refStats.textContent = `${refKeys.length} keys parsed`;
+      statTotalKeys.textContent = activeKeys.length;
+
+      const missingInRef = activeKeys.filter(k => !refParsed.map.has(k));
+      const missingInActive = refKeys.filter(k => !activeParsed.map.has(k));
+      statMissingRef.textContent = missingInRef.length;
+      statMissingActive.textContent = missingInActive.length;
+
+      // Security Audit Run
+      const findings = [];
+      activeParsed.map.forEach((val, key) => {
+        const keyUpper = key.toUpperCase();
+        const entropy = calcEntropy(val);
+        const inferred = inferType(val);
+
+        // 1. Production localhost check
+        if (keyUpper.includes('URL') || keyUpper.includes('HOST') || keyUpper.includes('ENDPOINT')) {
+          const isProd = (activeParsed.map.get('NODE_ENV') || '').toLowerCase() === 'production';
+          if (isProd && (val.includes('localhost') || val.includes('127.0.0.1'))) {
+            findings.push({
+              severity: 'critical',
+              key,
+              title: 'Localhost Address in Production',
+              detail: `Variable points to loopback address (${val}) while NODE_ENV is set to production.`
+            });
+          }
+        }
+
+        // 2. High Entropy Secrets Detection
+        if (val.length > 20 && entropy > 3.8 && !val.includes(' ')) {
+          findings.push({
+            severity: 'warning',
+            key,
+            title: 'High-Entropy Secret Key Stored in Plaintext',
+            detail: `Calculated Shannon entropy is ${entropy.toFixed(2)} (length: ${val.length} chars). Consider injecting via an external KMS or runtime secret vault.`
+          });
+        }
+
+        // 3. Embedded Database Credentials
+        if (inferred === 'db_uri' && /:\/\/[^:]+:[^@]+@/.test(val)) {
+          findings.push({
+            severity: 'critical',
+            key,
+            title: 'Plaintext DB Credentials in URI',
+            detail: 'Database connection URI contains unmasked username and password credentials directly in the connection string.'
+          });
+        }
+
+        // 4. Default / Dummy Values in Active Env
+        const dummyMatches = ['changeme', 'password123', 'admin', 'todo', 'secret', 'default', 'test'];
+        if (dummyMatches.includes(val.toLowerCase().trim())) {
+          findings.push({
+            severity: 'warning',
+            key,
+            title: 'Weak / Default Placeholder Detected',
+            detail: `Active value is set to insecure boilerplate: "${val}".`
+          });
+        }
+
+        // 5. Unencrypted HTTP endpoint for sensitive operations
+        if (keyUpper.includes('AUTH') || keyUpper.includes('API') || keyUpper.includes('WEBHOOK')) {
+          if (val.startsWith('http://') && !val.includes('localhost') && !val.includes('127.0.0.1')) {
+            findings.push({
+              severity: 'critical',
+              key,
+              title: 'Unencrypted HTTP Transport',
+              detail: `Sensitive service endpoint uses unencrypted HTTP protocol (${val}), risking man-in-the-middle credential interception.`
+            });
+          }
+        }
+      });
+
+      // Check if reference has keys not configured in active
+      missingInActive.forEach(missingKey => {
+        findings.push({
+          severity: 'info',
+          key: missingKey,
+          title: 'Missing Required Environment Variable',
+          detail: `Specified in reference template (.env.example) but entirely missing from current active config.`
+        });
+      });
+
+      statSecurityIssues.textContent = findings.length;
+      renderSecurityFindings(findings);
+      renderMatrix(allKeys, activeParsed.map, refParsed.map);
+      renderSanitizer(activeParsed.entries);
+      renderCodegen(activeParsed.map);
+    }
+
+    // Render Security Audit Results
+    function renderSecurityFindings(findings) {
+      if (findings.length === 0) {
+        securityBadgeStatus.className = 'px-2.5 py-1 rounded text-xs font-mono font-medium bg-emerald-950/80 text-emerald-400 border border-emerald-800';
+        securityBadgeStatus.textContent = 'All Clean: No Vulnerabilities Flagged';
+        securityFindingsContainer.innerHTML = `
+          <div class="p-6 rounded-lg bg-zinc-950 border border-emerald-900/40 text-center">
+            <div class="h-8 w-8 mx-auto mb-2 text-emerald-400 text-xl font-bold flex items-center justify-center rounded-full bg-emerald-950 border border-emerald-800">✓</div>
+            <h4 class="text-zinc-200 font-medium text-sm">Clean Bill of Health</h4>
+            <p class="text-zinc-400 text-xs mt-1 max-w-md mx-auto">No plaintext database passwords, excessive entropy leaks, insecure HTTP protocols, or localhost routing collisions found.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const criticalCount = findings.filter(f => f.severity === 'critical').length;
+      if (criticalCount > 0) {
+        securityBadgeStatus.className = 'px-2.5 py-1 rounded text-xs font-mono font-medium bg-rose-950/80 text-rose-300 border border-rose-800';
+        securityBadgeStatus.textContent = `${criticalCount} Critical Issue${criticalCount > 1 ? 's' : ''}`;
+      } else {
+        securityBadgeStatus.className = 'px-2.5 py-1 rounded text-xs font-mono font-medium bg-amber-950/80 text-amber-300 border border-amber-800';
+        securityBadgeStatus.textContent = `${findings.length} Flags Detected`;
+      }
+
+      securityFindingsContainer.innerHTML = findings.map(item => {
+        let badgeClass = 'bg-sky-950/60 text-sky-400 border-sky-800';
+        let cardBorder = 'border-zinc-800/80 bg-zinc-950/60';
+        if (item.severity === 'critical') {
+          badgeClass = 'bg-rose-950 text-rose-300 border-rose-800';
+          cardBorder = 'border-rose-900/40 bg-rose-950/10';
+        } else if (item.severity === 'warning') {
+          badgeClass = 'bg-amber-950 text-amber-300 border-amber-800';
+          cardBorder = 'border-amber-900/40 bg-amber-950/10';
+        }
+
+        return `
+          <div class="p-3.5 rounded-lg border ${cardBorder} flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded font-mono uppercase text-[10px] border ${badgeClass}">${item.severity}</span>
+                <code class="text-white font-mono font-semibold">${item.key}</code>
+                <span class="text-zinc-300 font-medium font-sans">— ${item.title}</span>
+              </div>
+              <p class="text-zinc-400 text-xs pl-0.5">${item.detail}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render Comparative Matrix
+    function renderMatrix(keys, activeMap, refMap) {
+      const filter = (matrixFilter.value || '').trim().toLowerCase();
+      const filteredKeys = keys.filter(k => k.toLowerCase().includes(filter));
+
+      if (filteredKeys.length === 0) {
+        matrixTbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-zinc-500 font-sans">No matching environment variables found.</td></tr>`;
+        return;
+      }
+
+      matrixTbody.innerHTML = filteredKeys.map(key => {
+        const hasActive = activeMap.has(key);
+        const hasRef = refMap.has(key);
+        const activeVal = activeMap.get(key);
+        const refVal = refMap.get(key);
+        const valForType = hasActive ? activeVal : refVal;
+        const inferred = inferType(valForType);
+
+        let statusBadge = '';
+        if (hasActive && hasRef) {
+          statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] bg-emerald-950 text-emerald-400 border border-emerald-800">Synced</span>';
+        } else if (hasActive && !hasRef) {
+          statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] bg-amber-950 text-amber-300 border border-amber-800">Only in Active</span>';
+        } else {
+          statusBadge = '<span class="px-2 py-0.5 rounded text-[10px] bg-cyan-950 text-cyan-300 border border-cyan-800">Missing in Active</span>';
+        }
+
+        const displayActiveVal = hasActive
+          ? (isMasked ? maskValue(activeVal) : activeVal)
+          : '<span class="text-zinc-600 italic">[not set]</span>';
+
+        const displayRefVal = hasRef
+          ? (isMasked ? maskValue(refVal) : refVal)
+          : '<span class="text-zinc-600 italic">[not set]</span>';
+
+        return `
+          <tr class="hover:bg-zinc-800/30 transition-colors">
+            <td class="py-2.5 px-3 text-white font-medium">${key}</td>
+            <td class="py-2.5 px-3"><span class="text-zinc-400 bg-zinc-800/80 px-1.5 py-0.5 rounded text-[11px]">${inferred}</span></td>
+            <td class="py-2.5 px-3">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-zinc-300 max-w-xs truncate font-mono text-[11px]" title="${hasActive ? activeVal : ''}">${displayActiveVal}</td>
+            <td class="py-2.5 px-3 text-zinc-400 max-w-xs truncate font-mono text-[11px]" title="${hasRef ? refVal : ''}">${displayRefVal}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Render Sanitized Example Template
+    function renderSanitizer(entries) {
+      const sanitizedLines = entries.map(entry => {
+        if (entry.type === 'comment') return entry.raw;
+        if (entry.type === 'malformed') return `# [MALFORMED] ${entry.raw}`;
+        
+        const key = entry.key;
+        const val = entry.value;
+        const type = inferType(val);
+        let placeholder = 'your_' + key.toLowerCase();
+
+        if (type === 'boolean') placeholder = 'false';
+        else if (type === 'integer') placeholder = '3000';
+        else if (type === 'number') placeholder = '0.0';
+        else if (type === 'db_uri') placeholder = 'postgres://user:password@localhost:5432/dbname';
+        else if (type === 'url') placeholder = 'https://example.com';
+        else if (key.includes('SECRET') || key.includes('TOKEN') || key.includes('KEY')) placeholder = 'your_secret_key_here';
+        
+        return `${key}=${placeholder}`;
+      });
+
+      sanitizerOutput.value = sanitizedLines.join('\n');
+    }
+
+    // Render Codegen
+    function renderCodegen(activeMap) {
+      const format = codegenSelect.value;
+      let output = '';
+
+      if (format === 'zod') {
+        output = `import { z } from 'zod';\n\nexport const envSchema = z.object({\n`;
+        activeMap.forEach((val, key) => {
+          const type = inferType(val);
+          let zodRule = 'z.string()';
+          if (type === 'integer' || type === 'number') {
+            zodRule = 'z.coerce.number()';
+          } else if (type === 'boolean') {
+            zodRule = 'z.coerce.boolean()';
+          } else if (type === 'url' || type === 'db_uri') {
+            zodRule = 'z.string().url()';
+          }
+          output += `  ${key}: ${zodRule},\n`;
+        });
+        output += `});\n\nexport type Env = z.infer<typeof envSchema>;\nexport const env = envSchema.parse(process.env);`;
+      } else if (format === 'k8s-secret') {
+        output = `apiVersion: v1\nkind: Secret\nmetadata:\n  name: app-secrets\ntype: Opaque\nstringData:\n`;
+        activeMap.forEach((val, key) => {
+          output += `  ${key}: "${val.replace(/"/g, '\\"')}"\n`;
+        });
+      } else if (format === 'k8s-configmap') {
+        output = `apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: app-config\ndata:\n`;
+        activeMap.forEach((val, key) => {
+          output += `  ${key}: "${val.replace(/"/g, '\\"')}"\n`;
+        });
+      } else if (format === 'docker-compose') {
+        output = `version: '3.8'\nservices:\n  app:\n    image: app:latest\n    environment:\n`;
+        activeMap.forEach((val, key) => {
+          output += `      - ${key}=\${${key}:-${val}}\n`;
+        });
+      } else if (format === 'tfvars') {
+        output = `# terraform.tfvars\n`;
+        activeMap.forEach((val, key) => {
+          const type = inferType(val);
+          if (type === 'boolean' || type === 'integer' || type === 'number') {
+            output += `${key.toLowerCase()} = ${val}\n`;
+          } else {
+            output += `${key.toLowerCase()} = "${val.replace(/"/g, '\\"')}"\n`;
+          }
+        });
+      } else if (format === 'shell-export') {
+        output = `#!/usr/bin/env bash\n# Set environment variables\n`;
+        activeMap.forEach((val, key) => {
+          output += `export ${key}="${val.replace(/"/g, '\\"')}"\n`;
+        });
+      } else if (format === 'json') {
+        const obj = {};
+        activeMap.forEach((val, key) => {
+          const type = inferType(val);
+          if (type === 'boolean') obj[key] = val.toLowerCase() === 'true';
+          else if (type === 'integer') obj[key] = parseInt(val, 10);
+          else if (type === 'number') obj[key] = parseFloat(val);
+          else obj[key] = val;
+        });
+        output = JSON.stringify(obj, null, 2);
+      }
+
+      codegenOutput.textContent = output;
+    }
+
+    // Tab Switching Logic
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('active', 'border-emerald-500', 'bg-zinc-900', 'text-white');
+          b.classList.add('border-transparent', 'text-zinc-400');
+        });
+        btn.classList.add('active', 'border-emerald-500', 'bg-zinc-900', 'text-white');
+        btn.classList.remove('border-transparent', 'text-zinc-400');
+
+        const targetId = btn.getAttribute('data-target');
+        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.add('hidden'));
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) targetEl.classList.remove('hidden');
+      });
+    });
+
+    // Mask Toggle
+    btnMaskToggle.addEventListener('click', () => {
+      isMasked = !isMasked;
+      maskText.textContent = isMasked ? 'Unmask Values' : 'Mask Values';
+      maskIcon.textContent = isMasked ? '🔒' : '👁';
+      analyzeEnvironments();
+    });
+
+    // Input Listeners
+    activeInput.addEventListener('input', analyzeEnvironments);
+    refInput.addEventListener('input', analyzeEnvironments);
+    matrixFilter.addEventListener('input', () => {
+      const activeParsed = parseDotenv(activeInput.value);
+      const refParsed = parseDotenv(refInput.value);
+      const allKeys = Array.from(new Set([...activeParsed.map.keys(), ...refParsed.map.keys()])).sort();
+      renderMatrix(allKeys, activeParsed.map, refParsed.map);
+    });
+    codegenSelect.addEventListener('change', () => {
+      const activeParsed = parseDotenv(activeInput.value);
+      renderCodegen(activeParsed.map);
+    });
+
+    // File Importers
+    document.getElementById('file-input-active').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        activeInput.value = evt.target.result;
+        analyzeEnvironments();
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('file-input-ref').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        refInput.value = evt.target.result;
+        analyzeEnvironments();
+        showToast(`Loaded ${file.name}`);
+      };
+      reader.readAsText(file);
+    });
+
+    // Button Actions
+    document.getElementById('btn-generate-example').addEventListener('click', () => {
+      const tabBtn = document.querySelector('[data-target="tab-sanitizer"]');
+      if (tabBtn) tabBtn.click();
+    });
+
+    document.getElementById('btn-copy-code').addEventListener('click', () => {
+      navigator.clipboard.writeText(codegenOutput.textContent).then(() => {
+        showToast('Generated schema copied to clipboard');
+      });
+    });
+
+    document.getElementById('btn-copy-sanitized').addEventListener('click', () => {
+      navigator.clipboard.writeText(sanitizerOutput.value).then(() => {
+        showToast('Sanitized .env.example copied to clipboard');
+      });
+    });
+
+    document.getElementById('btn-clear').addEventListener('click', () => {
+      activeInput.value = '';
+      refInput.value = '';
+      analyzeEnvironments();
+      showToast('Environment buffers cleared');
+    });
+
+    // Presets
+    document.getElementById('btn-preset-next').addEventListener('click', () => {
+      activeInput.value = `# Next.js Production Config\nNODE_ENV=production\nPORT=3000\nNEXT_PUBLIC_APP_URL=https://app.mysaas.com\nNEXT_PUBLIC_ANALYTICS_ID=UA-883921-2\nDATABASE_URL=postgres://app_admin:secret_pass_9981@db.us-east-1.rds.amazonaws.com:5432/prod_db\nNEXTAUTH_SECRET=9f8c1482b8a734e0cb98f0291e92d04a3bb2c4\nNEXTAUTH_URL=https://app.mysaas.com\nSTRIPE_SECRET_KEY=mock_stripe_key_placeholder\nSTRIPE_WEBHOOK_SECRET=whsec_9990111222333444555\nCACHE_ENABLED=true\nREDIS_HOST=http://internal-redis:6379`;
+      refInput.value = `# Next.js Template (.env.example)\nNODE_ENV=development\nPORT=3000\nNEXT_PUBLIC_APP_URL=http://localhost:3000\nNEXT_PUBLIC_ANALYTICS_ID=UA-000000-0\nDATABASE_URL=postgres://postgres:postgres@localhost:5432/dev_db\nNEXTAUTH_SECRET=changeme-random-string\nNEXTAUTH_URL=http://localhost:3000\nSTRIPE_SECRET_KEY=sk_test_DUMMY_KEY_EXAMPLE\nSTRIPE_WEBHOOK_SECRET=whsec_placeholder\nCACHE_ENABLED=false\nSENTRY_DSN=https://sample@sentry.io/12345`;
+      analyzeEnvironments();
+      showToast('Loaded Next.js application template');
+    });
+
+    document.getElementById('btn-preset-api').addEventListener('click', () => {
+      activeInput.value = `# Microservice Config\nSERVICE_NAME=billing-engine\nPORT=8080\nLOG_LEVEL=info\nMETRICS_ENABLED=true\nKAFKA_BROKERS=kafka-1.internal:9092,kafka-2.internal:9092\nJWT_PUBLIC_KEY=https://auth.internal/certs/pub.pem\nHTTP_TIMEOUT_SECONDS=30\nINTERNAL_SERVICE_KEY=39f88c8192a001ba900e40998a123f00`;
+      refInput.value = `# Reference Service Template\nSERVICE_NAME=billing-engine\nPORT=8080\nLOG_LEVEL=debug\nMETRICS_ENABLED=true\nKAFKA_BROKERS=localhost:9092\nJWT_PUBLIC_KEY=http://localhost:4000/certs/pub.pem\nHTTP_TIMEOUT_SECONDS=10\nINTERNAL_SERVICE_KEY=test-dev-secret\nOPENTELEMETRY_COLLECTOR_URL=http://localhost:4318`;
+      analyzeEnvironments();
+      showToast('Loaded Microservice template');
+    });
+
+    // Initial run
+    analyzeEnvironments();
+  </script>
+</body>
+</html>

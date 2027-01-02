@@ -1,5 +1,10 @@
 [
   {
+    "slug": "dotenv-matrix-architect",
+    "title": "Dotenv Matrix Architect & Secret Leak Auditor — Zero-Sub Toolbox",
+    "description": "Local-first .env file validator, multi-environment comparative matrix, security leak scanner, and schema generator for Zod, Kubernetes, Docker, and Terraform."
+  },
+  {
     "slug": "docker-run-to-compose-architect",
     "title": "Docker Run to Docker Compose & Kubernetes Architect — Container Converter & Security Hardener",
     "description": "Convert docker run commands into production-grade Docker Compose v3+ and Kubernetes manifests. Audit container security posture, enforce least-privilege, and export clean YAML locally."
